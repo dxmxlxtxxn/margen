@@ -1,7 +1,8 @@
-// Fondo 3D: lecho marino profundo con objetos perdidos, iluminado por la luz de un ROV.
-// Todo es procedural (sin modelos descargados): arena, electrodomésticos oxidados,
+// Fondo 3D: lecho marino profundo, iluminado por la luz de un ROV.
+// Todo es procedural (sin modelos descargados): arena, botella con mensaje, ancla, estrellas, corales, peces,
 // nieve marina, niebla azul y una ondulación leve de la imagen para que "se sienta el agua".
 import * as THREE from 'three';
+import { messageBottle, anchorWithChain, starfishField, coralCluster, fishSchools } from './sealife.js';
 
 const WATER = new THREE.Color("#0a3140");     // color del agua a lo lejos (niebla)
 const DEEP = new THREE.Color('#020b12');      // arriba, donde ya no llega luz
@@ -93,133 +94,6 @@ function rustTexture(base = '#d9d6c8') {
   });
 }
 
-/* ---------- objetos perdidos ---------- */
-
-function makeMaterials() {
-  const enamel = () => new THREE.MeshStandardMaterial({ map: rustTexture(rnd() > 0.5 ? '#dedbd0' : '#cfd3cc'), roughness: 0.7, metalness: 0.05 });
-  return {
-    enamel,
-    dark: new THREE.MeshStandardMaterial({ color: '#15130f', roughness: 1 }),
-    metal: new THREE.MeshStandardMaterial({ color: '#7b6a58', roughness: 0.55, metalness: 0.6 }),
-    rubber: new THREE.MeshStandardMaterial({ color: '#1b1c1c', roughness: 0.95 }),
-    rust: new THREE.MeshStandardMaterial({ map: rustTexture('#6e3a1c'), roughness: 0.9 }),
-  };
-}
-
-const box = (w, h, d, m) => new THREE.Mesh(new THREE.BoxGeometry(w, h, d), m);
-
-function fridge(M) {
-  const g = new THREE.Group();
-  const body = box(0.9, 1.7, 0.8, M.enamel());
-  body.position.y = 0.85;
-  const inner = box(0.78, 1.55, 0.02, M.dark);
-  inner.position.set(0, 0.85, 0.405);
-  const door = box(0.88, 1.0, 0.06, M.enamel());
-  door.position.set(0.55, 1.05, 0.75);
-  door.rotation.y = -1.1;
-  g.add(body, inner, door);
-  return g;
-}
-
-function washer(M) {
-  const g = new THREE.Group();
-  const body = box(0.8, 0.9, 0.75, M.enamel());
-  body.position.y = 0.45;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.24, 0.05, 10, 28), M.metal);
-  ring.position.set(0, 0.5, 0.385);
-  const glass = new THREE.Mesh(new THREE.CircleGeometry(0.22, 24), M.dark);
-  glass.position.set(0, 0.5, 0.38);
-  const panel = box(0.8, 0.14, 0.04, M.rust);
-  panel.position.set(0, 0.84, 0.36);
-  g.add(body, ring, glass, panel);
-  return g;
-}
-
-function stove(M) {
-  const g = new THREE.Group();
-  const body = box(0.85, 0.85, 0.7, M.enamel());
-  body.position.y = 0.42;
-  const oven = box(0.62, 0.42, 0.02, M.dark);
-  oven.position.set(0, 0.38, 0.355);
-  g.add(body, oven);
-  for (let i = 0; i < 4; i++) {
-    const b = new THREE.Mesh(new THREE.CylinderGeometry(0.11, 0.11, 0.03, 16), M.rust);
-    b.position.set(i % 2 ? 0.2 : -0.2, 0.86, i < 2 ? 0.15 : -0.15);
-    g.add(b);
-  }
-  return g;
-}
-
-function cage(M) {
-  // estructura sin paneles (como la del medio en la foto): solo el esqueleto oxidado
-  const g = new THREE.Group();
-  const w = 0.9, h = 1.0, d = 0.8, t = 0.05;
-  for (const x of [-1, 1]) for (const z of [-1, 1]) {
-    const p = box(t, h, t, M.rust);
-    p.position.set((x * w) / 2, h / 2, (z * d) / 2);
-    g.add(p);
-  }
-  for (const y of [0.02, h]) {
-    for (const z of [-1, 1]) { const b = box(w, t, t, M.rust); b.position.set(0, y, (z * d) / 2); g.add(b); }
-    for (const x of [-1, 1]) { const b = box(t, t, d, M.rust); b.position.set((x * w) / 2, y, 0); g.add(b); }
-  }
-  const drum = new THREE.Mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.6, 20, 1, true), M.metal);
-  drum.material.side = THREE.DoubleSide;
-  drum.rotation.x = Math.PI / 2;
-  drum.position.y = 0.5;
-  const plate = box(0.5, 0.35, 0.03, M.enamel());
-  plate.position.set(0.1, 0.2, 0.42);
-  plate.rotation.z = 0.15;
-  g.add(drum, plate);
-  return g;
-}
-
-function tyre(M) {
-  const t = new THREE.Mesh(new THREE.TorusGeometry(0.38, 0.15, 12, 28), M.rubber);
-  t.rotation.x = Math.PI / 2 - 0.25;
-  t.position.y = 0.12;
-  const g = new THREE.Group();
-  g.add(t);
-  return g;
-}
-
-function barrel(M) {
-  const g = new THREE.Group();
-  const b = new THREE.Mesh(new THREE.CylinderGeometry(0.32, 0.32, 0.95, 22), M.rust);
-  b.rotation.z = Math.PI / 2;
-  b.position.y = 0.22;
-  g.add(b);
-  return g;
-}
-
-function anchor(M) {
-  const g = new THREE.Group();
-  const shank = new THREE.Mesh(new THREE.CylinderGeometry(0.05, 0.05, 1.4, 8), M.rust);
-  shank.rotation.z = Math.PI / 2;
-  const arms = new THREE.Mesh(new THREE.TorusGeometry(0.45, 0.05, 8, 20, Math.PI), M.rust);
-  arms.position.x = -0.7;
-  arms.rotation.z = Math.PI / 2;
-  const ring = new THREE.Mesh(new THREE.TorusGeometry(0.12, 0.03, 8, 16), M.rust);
-  ring.position.x = 0.78;
-  g.add(shank, arms, ring);
-  g.rotation.x = -Math.PI / 2;
-  g.position.y = 0.06;
-  const w = new THREE.Group();
-  w.add(g);
-  return w;
-}
-
-function bottle(M) {
-  const glass = new THREE.MeshStandardMaterial({ color: '#2f5a3e', roughness: 0.2, metalness: 0.1, transparent: true, opacity: 0.75 });
-  const pts = [[0, 0], [0.07, 0], [0.075, 0.2], [0.03, 0.27], [0.025, 0.34], [0, 0.34]].map(([x, y]) => new THREE.Vector2(x, y));
-  const b = new THREE.Mesh(new THREE.LatheGeometry(pts, 14), glass);
-  b.rotation.z = Math.PI / 2;
-  b.position.y = 0.06;
-  const g = new THREE.Group();
-  g.add(b);
-  return g;
-}
-
 /* ---------- escena ---------- */
 
 export function createDeepSea({ lowPower = false } = {}) {
@@ -258,40 +132,21 @@ export function createDeepSea({ lowPower = false } = {}) {
   const floorGeo = new THREE.PlaneGeometry(SIZE, SIZE, segs, segs);
   floorGeo.rotateX(-Math.PI / 2);
 
-  // lugares de los objetos: en grupos que se pierden hacia el fondo, como en la foto
-  const layout = [
-    ['washer', -2.4, -3.2, 0.5, 0.25, -0.12],
-    ['cage', 0.6, -4.6, -0.3, 0.2, 0.04],
-    ['fridge', 1.9, -4.9, 0.25, 0.35, 0.1],
-    ['stove', 1.4, -3.9, -0.6, 0.18, -0.06],
-    ['bottle', -0.6, -2.4, 1.0, 0.02, 0],
-    ['tyre', -3.8, -7.5, 0, 0.0, 0],
-    ['fridge', 4.8, -9.5, -0.5, 0.2, 0.25],
-    ['washer', 2.6, -10.5, 0.9, 0.3, 0.1],
-    ['barrel', -1.9, -11, 0.6, 0.12, 0],
-    ['anchor', 0.3, -7.2, 0.4, 0.03, 0],
-    ['stove', -4.8, -14.5, 0.3, 0.3, -0.2],
-    ['cage', 3.8, -16, -0.8, 0.25, 0.15],
-    ['bottle', 1.2, -12.5, -0.4, 0.02, 0],
-    ['fridge', -2.2, -19, 1.2, 0.45, -0.3],
-    ['washer', 1.6, -21.5, 0.2, 0.25, 0],
-    ['tyre', 4.2, -24, 0, 0, 0],
-    ['barrel', -3.5, -26, 1.6, 0.12, 0],
-    ['stove', 0.8, -28, -0.2, 0.3, 0.1],
-    ['fridge', 3.2, -32, 0.6, 0.3, 0.15],
-    ['cage', -1.2, -34, 0.4, 0.3, 0],
-  ];
-
-  // la cámara (el ROV) avanza por un pasillo central: los objetos altos quedan a los costados
-  const TALL = new Set(['fridge', 'washer', 'stove', 'cage', 'barrel']);
-  for (const o of layout) {
-    if (TALL.has(o[0]) && Math.abs(o[1]) < 1.7) o[1] = Math.sign(o[1] || 1) * (1.7 + Math.abs(o[1]) * 0.5);
+  // protagonistas sobre el camino de la cámara + corales a los costados, hacia el fondo
+  const BOTTLE = [0.55, -3.2];
+  const ANCHOR = [-1.6, -9.5];
+  const layout = [BOTTLE, ANCHOR];
+  const corals = [];
+  for (let z = 1; z > -38; z -= 1.6 + rnd() * 1.6) {
+    const side = rnd() > 0.5 ? 1 : -1;
+    corals.push([side * (2 + rnd() * 3.5), z]);
+    if (rnd() > 0.55) corals.push([-side * (2.2 + rnd() * 4), z - rnd()]);
   }
 
   const heightAt = (x, z) => {
     let h = (fbm(x * 0.06 + 10, z * 0.06, 4) - 0.5) * 1.0 + (fbm(x * 0.5, z * 0.5, 2) - 0.5) * 0.12;
     // montículos de arena alrededor de los objetos (están medio enterrados)
-    for (const [, ox, oz] of layout) {
+    for (const [ox, oz] of layout) {
       const d2 = (x - ox) ** 2 + (z - oz) ** 2;
       h += Math.exp(-d2 / 1.1) * 0.28;
     }
@@ -309,15 +164,33 @@ export function createDeepSea({ lowPower = false } = {}) {
   const floorZ = floor.position.z;
   const groundY = (x, z) => heightAt(x, z - floorZ);
 
-  /* objetos */
-  const M = makeMaterials();
-  const makers = { fridge, washer, stove, cage, tyre, barrel, anchor, bottle };
-  for (const [kind, x, z, rotY, sink, tiltZ] of layout) {
-    const o = makers[kind](M);
-    o.position.set(x, groundY(x, z) - sink, z);
-    o.rotation.set((rnd() - 0.5) * 0.12, rotY, tiltZ);
-    scene.add(o);
+  /* botella con mensaje y ancla */
+  const bottle = messageBottle();
+  bottle.position.set(BOTTLE[0], groundY(...BOTTLE) + 0.02, BOTTLE[1]);
+  bottle.rotation.set(0, 0.5, 0.06);
+  scene.add(bottle);
+  const anchor = anchorWithChain(rustTexture('#7a3f1f'));
+  anchor.position.set(ANCHOR[0], groundY(...ANCHOR) - 0.05, ANCHOR[1]);
+  anchor.rotation.y = 0.7;
+  scene.add(anchor);
+
+  /* corales sobre rocas */
+  for (const [x, z] of corals) {
+    const c = coralCluster(rnd, bump);
+    c.position.set(x, groundY(x, z) - 0.12, z);
+    c.rotation.y = rnd() * 6.28;
+    scene.add(c);
   }
+
+  /* estrellas de mar desparramadas (más cerca del camino) */
+  scene.add(starfishField(lowPower ? 22 : 40, () => {
+    const x = (rnd() - 0.5) * 9, z = -0.5 - rnd() * 36;
+    return { x, y: groundY(x, z), z, r: rnd };
+  }, bump));
+
+  /* peces */
+  const fish = fishSchools({ lowPower, r: rnd, groundY });
+  scene.add(fish.group);
 
   // sedimento fino y piedras chicas desparramadas
   const pebbleGeo = new THREE.DodecahedronGeometry(1, 0);
@@ -443,7 +316,7 @@ export function createDeepSea({ lowPower = false } = {}) {
       look.lerp(pointer, 0.03);
       const z = 3.2 - progress * 26; // el avance lo marca el scroll
       const x = Math.sin(t * 0.11) * 0.3 + Math.sin(progress * 4) * 0.35;
-      const y = 1.35 + Math.sin(t * 0.37) * 0.07 + Math.sin(t * 0.13) * 0.05;
+      const y = 1.15 + Math.sin(t * 0.37) * 0.07 + Math.sin(t * 0.13) * 0.05;
       camera.position.set(x, groundY(x, z - 2) + y, z);
       camera.rotation.set(
         -0.13 - look.y * 0.08 + Math.sin(t * 0.29) * 0.012,
@@ -453,6 +326,7 @@ export function createDeepSea({ lowPower = false } = {}) {
       );
       // la luz titila un poco, como una lámpara real bajo el agua
       rov.intensity = 22 * (0.94 + Math.sin(t * 13.0) * 0.02 + Math.sin(t * 2.1) * 0.04);
+      fish.update(t);
       snowMat.uniforms.uTime.value = t;
       snowMat.uniforms.uCam.value.copy(camera.position);
       post.material.uniforms.uTime.value = t;
