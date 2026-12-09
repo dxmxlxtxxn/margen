@@ -121,12 +121,49 @@ function grimeTexture() {
   return t;
 }
 
+const BARNACLE_MESHES = [];
+/** Reemplaza los conitos provisorios por el percebe escaneado (Smithsonian), con su textura real. */
+export function useBarnacleModel(model) {
+  let src = null;
+  model.traverse((o) => { if (o.isMesh && !src) src = o; });
+  if (!src) return;
+  // a Float32 (el escaneo viene cuantizado en Int16)
+  const geo = src.geometry.clone();
+  for (const k of Object.keys(geo.attributes)) {
+    const a = geo.attributes[k];
+    const f = new Float32Array(a.count * a.itemSize);
+    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
+    geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
+  }
+  src.updateWorldMatrix(true, false);
+  geo.applyMatrix4(src.matrixWorld);
+  // apoyado por la base y con el lado mayor = 1 (el escaneo ya viene normalizado)
+  geo.computeBoundingBox();
+  geo.translate(0, -geo.boundingBox.min.y, 0);
+  const mat = silted(src.material.clone(), 0.25, 0.6);
+  mat.color.set('#cfc6b4');
+  for (const mesh of BARNACLE_MESHES) {
+    mesh.geometry.dispose();
+    mesh.geometry = geo;
+    mesh.material = mat;
+    // el escaneo es más bajo que el cono: un poco más grande para que se lea
+    const m = new THREE.Matrix4(), s = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion();
+    for (let i = 0; i < mesh.count; i++) {
+      mesh.getMatrixAt(i, m); m.decompose(p, q, s);
+      const k = Math.max(s.x, s.z) * 3.6;
+      mesh.setMatrixAt(i, m.compose(p, q, s.set(k, k, k)));
+    }
+    mesh.instanceMatrix.needsUpdate = true;
+  }
+}
+
 /** Percebes / costras: conitos instanciados sobre una superficie. */
 function barnacles(points, size = 0.02, color = '#bdb7a6') {
   const geo = new THREE.ConeGeometry(1, 1.1, 9, 1, true);
   geo.translate(0, 0.45, 0);
   const mat = silted(new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }), 0.3, 0.6);
   const mesh = new THREE.InstancedMesh(geo, mat, points.length);
+  BARNACLE_MESHES.push(mesh);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion();
   points.forEach(({ p, n }, i) => {
     q.setFromUnitVectors(UP, n);
@@ -265,7 +302,7 @@ export function anchorWithChain(iron) {
   // acostada: un brazo clavado en la arena, el otro apuntando arriba, cepo apoyado
   anchor.rotation.set(-Math.PI / 2 + 0.1, 0, 0.95);
   anchor.position.y = 0.18;
-  const crust = barnacles(surfacePoints(geo, 90), 0.03, '#7f7b6e');
+  const crust = barnacles(surfacePoints(geo, 110), 0.05, '#7f7b6e');
   crust.rotation.copy(anchor.rotation);
   crust.position.copy(anchor.position);
 

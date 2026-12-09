@@ -18,6 +18,7 @@ const MODELS = [
   ['3d-src/polyhaven/lambis_shell/lambis_shell.gltf', 'shell-lambis', 6000],
   ['3d-src/polyhaven/seadogs_compass/seadogs_compass.gltf', 'compass', 8000],
   ['3d-src/polyhaven/coast_rocks_05/coast_rocks_05.gltf', 'rock-reef', 16000],
+  ['3d-src/smithsonian/Balanus_amphitrite_niveus.glb', 'barnacle', 700],
   ['3d-src/smithsonian/Lactophrys_bicaudalis.glb', 'fish-trunkfish', 5000],
   ['3d-src/smithsonian/Diodon_hystrix.glb', 'fish-porcupine', 5000],
   // naufragio: solo el casco (sin velas ni jarcias)
@@ -60,7 +61,7 @@ for (const [src, name, target, drop] of MODELS) {
   await doc.transform(
     flatten(),
     prune(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: name === 'wreck' ? [1024, 1024] : [512, 512], quality: 82 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: name === 'wreck' ? [1024, 1024] : name === 'barnacle' ? [256, 256] : [512, 512], quality: 82 }),
     reorder({ encoder: MeshoptEncoder }),
     quantize(),
   );

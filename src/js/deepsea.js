@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { messageBottle, anchorWithChain, coralCluster, fishSchools, seaweedField, silted, CAUSTIC_T } from './sealife.js';
+import { messageBottle, anchorWithChain, coralCluster, fishSchools, seaweedField, silted, CAUSTIC_T, useBarnacleModel } from './sealife.js';
 
 // ?fondo=v1 → la versión anterior, 100 % procedural (para comparar).
 const REAL = new URLSearchParams(location.search).get('fondo') !== 'v1';
@@ -230,7 +230,7 @@ export function createDeepSea({ lowPower = false } = {}) {
   bottle.scale.setScalar(1.6);
   scene.add(bottle);
   const iron = REAL
-    ? silted(new THREE.MeshStandardMaterial({ ...pbr('rusty_metal_02', 7), color: '#b49a86', metalness: 0.25, roughness: 1, normalScale: new THREE.Vector2(2.4, 2.4) }), 0.4)
+    ? silted(new THREE.MeshStandardMaterial({ ...pbr('rust_coarse_01', 4), color: '#ffffff', metalness: 0.15, roughness: 1, normalScale: new THREE.Vector2(2.4, 2.4) }), 0.4)
     : silted(new THREE.MeshStandardMaterial({ map: rustTexture('#7a3f1f'), color: '#9c8270', roughness: 0.9, metalness: 0.3 }), 0.45);
   const anchor = anchorWithChain(iron);
   anchor.position.set(ANCHOR[0], groundY(...ANCHOR) - 0.1, ANCHOR[1]);
@@ -280,8 +280,9 @@ export function createDeepSea({ lowPower = false } = {}) {
       return g.scene;
     });
     const r2 = () => rnd();
-    Promise.all(['coral-madrepora', 'coral-pocillopora', 'coral-turbinaria', 'coral-madracis', 'rock-reef', 'shell-lambis', 'compass', 'wreck', 'fish-porcupine', 'fish-trunkfish'].map(load))
-      .then(([madrepora, pocillopora, turbinaria, madracis, reef, shell, compass, wreck, porcupine, trunkfish]) => {
+    Promise.all(['coral-madrepora', 'coral-pocillopora', 'coral-turbinaria', 'coral-madracis', 'rock-reef', 'shell-lambis', 'compass', 'wreck', 'fish-porcupine', 'fish-trunkfish', 'barnacle'].map(load))
+      .then(([madrepora, pocillopora, turbinaria, madracis, reef, shell, compass, wreck, porcupine, trunkfish, barnacle]) => {
+        useBarnacleModel(barnacle);
         // naufragio: casco de un barco viejo, escorado y medio enterrado, a lo lejos
         wreck.traverse((o) => { if (o.isMesh) { o.material.color.set('#7f8c86'); o.material.envMapIntensity = 0.25; } });
         wreck.position.set(-4.2, groundY(-4.2, -19) - 0.9, -19);

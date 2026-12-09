@@ -2,5 +2,6 @@ Modelos 3D y texturas del fondo (todos de dominio público, CC0):
 - Smithsonian Institution, Open Access (3d.si.edu): corales coral-madrepora, coral-pocillopora, coral-turbinaria, coral-madracis; peces fish-trunkfish (Lactophrys bicaudalis), fish-porcupine (Diodon hystrix)
 - Poly Haven (polyhaven.com): shell-lambis, compass, rock-reef (coast_rocks_05), wreck (casco de dutch_ship_large_02), texturas coast_sand_01 y dark_rock
 Optimizados con tools/optimize-models.mjs (originales en 3d-src/, fuera del repo).
-- Poly Haven: textura rusty_metal_02 (ancla y cadena)
+- Poly Haven: textura rust_coarse_01 (ancla y cadena)
+- Smithsonian: percebe escaneado barnacle (Balanus amphitrite niveus)
 - Wikimedia Commons, dominio público: grabado "Sardinops sagax" (piel de las sardinas, tools/sardine-skin.mjs)
