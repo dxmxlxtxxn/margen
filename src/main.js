@@ -1,5 +1,5 @@
-import '@fontsource-variable/fraunces';
-import '@fontsource-variable/inter';
+import '@fontsource/anton';
+import '@fontsource/questrial';
 import './styles.css';
 import Lenis from 'lenis';
 import { tilt, initTilt } from './js/tilt.js';

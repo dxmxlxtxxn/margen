@@ -1,69 +1,498 @@
 {
-  "_nota": "CONTENIDO DE EJEMPLO — reemplazar con el menú y la carta reales de Margen. Precio vacío = no se muestra.",
+  "_nota": "Carta real (MENU ESPAÑOL A5.pdf). 'menu' = comida, 'vinos' = carta de vinos. Precio vacío = no se muestra. Horarios vacíos = no se muestran.",
   "local": {
     "nombre": "Margen",
     "bajada": "Cocina de mar",
-    "direccion": "Av. Raúl Scalabrini Ortiz, Palermo — CABA",
-    "mapa": "https://www.google.com/maps/search/?api=1&query=Margen+Scalabrini+Ortiz+Palermo",
-    "instagram": "https://www.instagram.com/",
+    "direccion": "Av. Raúl Scalabrini Ortiz, Palermo Soho — CABA",
+    "mapa": "https://maps.app.goo.gl/yy5HobGSgXiZ33qEA",
+    "lat": -34.5909102,
+    "lng": -58.42536,
+    "instagram": "https://www.instagram.com/margen_ba/",
+    "instagram_usuario": "@margen_ba",
     "reservas": "",
-    "horarios": [
-      ["Martes a jueves", "20 a 00 h"],
-      ["Viernes y sábado", "20 a 01 h"],
-      ["Domingo", "13 a 16 h"]
-    ]
+    "horarios": []
   },
-  "menu": {
-    "titulo": "Menú del día",
-    "descripcion": "Lo que entró hoy del mar, en tres pasos. Cambia según la pesca.",
-    "precio": "",
-    "pasos": [
-      { "paso": "Entrada", "plato": "Ceviche de pesca blanca", "detalle": "Leche de tigre, ají amarillo, choclo y batata" },
-      { "paso": "Principal", "plato": "Pesca del día a la parrilla", "detalle": "Manteca de algas, papines y hinojo" },
-      { "paso": "Postre", "plato": "Flan de coco", "detalle": "Caramelo de sal marina" }
-    ]
-  },
-  "carta": [
+  "menu": [
     {
-      "seccion": "Crudos",
+      "seccion": "Entradas",
       "platos": [
-        { "nombre": "Ostras", "detalle": "Limón, mignonette de escalote", "precio": "" },
-        { "nombre": "Tiradito de salmón", "detalle": "Cítricos, sésamo, cebolla de verdeo", "precio": "" },
-        { "nombre": "Ceviche Margen", "detalle": "Pesca blanca, langostinos, leche de tigre", "precio": "" }
-      ]
-    },
-    {
-      "seccion": "Para compartir",
-      "platos": [
-        { "nombre": "Rabas", "detalle": "Alioli de limón", "precio": "" },
-        { "nombre": "Langostinos al ajillo", "detalle": "Ajo, guindilla, pan tostado", "precio": "" },
-        { "nombre": "Pulpo grillado", "detalle": "Papas aplastadas, pimentón ahumado", "precio": "" },
-        { "nombre": "Croquetas de bacalao", "detalle": "Mayonesa de azafrán", "precio": "" }
+        {
+          "nombre": "Pan",
+          "detalle": "Manteca compuesta, encurtidos",
+          "precio": "$5.000"
+        },
+        {
+          "nombre": "Panchito de atún",
+          "detalle": "Tártara de wasabi, lactonesa, crocante de gambas, papas pay (1 u)",
+          "precio": "$8.000"
+        },
+        {
+          "nombre": "Tostada de maíz",
+          "detalle": "Tartar de pescado blanco",
+          "precio": "$20.000"
+        },
+        {
+          "nombre": "Gazpacho a la manera de aguachile",
+          "detalle": "Langostinos",
+          "precio": "$27.000"
+        },
+        {
+          "nombre": "Croquetón de vegetales",
+          "detalle": "Salsa sweet chili, lactonesa",
+          "precio": "$15.000"
+        },
+        {
+          "nombre": "Croquetas de gambas",
+          "detalle": "Lactonesa de gochujang (3 u)",
+          "precio": "$21.000"
+        },
+        {
+          "nombre": "Cornalipapas",
+          "detalle": "Cornalitos, papas rejilla, mayonesa de algas, encurtidos",
+          "precio": "$21.000"
+        },
+        {
+          "nombre": "Sando de hongos",
+          "detalle": "Gambas a la plancha, furikake de setas (2 u)",
+          "precio": "$17.000"
+        },
+        {
+          "nombre": "Wontón de pescado",
+          "detalle": "Fumet, aceite rojo (4 u)",
+          "precio": "$16.000"
+        },
+        {
+          "nombre": "Tiradito de trucha",
+          "detalle": "Ponzu, jalapeño, durazno, tapioca",
+          "precio": "$28.000"
+        },
+        {
+          "nombre": "Carpacho de pescado blanco",
+          "detalle": "Emulsión de escabeche",
+          "precio": "$21.000"
+        }
       ]
     },
     {
       "seccion": "Principales",
       "platos": [
-        { "nombre": "Pesca del día", "detalle": "A la parrilla o a la plancha, con guarnición de estación", "precio": "" },
-        { "nombre": "Arroz negro", "detalle": "Calamar, sepia, alioli", "precio": "" },
-        { "nombre": "Merluza negra", "detalle": "Puré de coliflor, manteca noisette", "precio": "" },
-        { "nombre": "Fideos con frutos de mar", "detalle": "Mejillones, almejas, langostinos, tomate", "precio": "" }
+        {
+          "nombre": "Trucha patagónica",
+          "detalle": "Kale, limón, alcaparras",
+          "precio": "$42.000"
+        },
+        {
+          "nombre": "Chirashi andaluz",
+          "detalle": "Arroz, cazuela de mariscos",
+          "precio": "$35.000"
+        },
+        {
+          "nombre": "Mejillones marinera",
+          "detalle": "Salsa verde, batatas pay, pan brioche",
+          "precio": "$29.000"
+        },
+        {
+          "nombre": "Pesca del día",
+          "detalle": "Cous cous",
+          "precio": "$39.000"
+        },
+        {
+          "nombre": "Ñoquis coreanos",
+          "detalle": "Salsa de pimientos, frutos secos, farofa",
+          "precio": "$31.000"
+        },
+        {
+          "nombre": "Ceviche clásico",
+          "detalle": "Pesca blanca, leche de tigre, boniato, palta",
+          "precio": "$39.000"
+        }
+      ]
+    },
+    {
+      "seccion": "Adicionales",
+      "platos": [
+        {
+          "nombre": "Langostinos",
+          "detalle": "",
+          "precio": "$13.000"
+        },
+        {
+          "nombre": "Pesca",
+          "detalle": "",
+          "precio": "$23.000"
+        },
+        {
+          "nombre": "Cous cous",
+          "detalle": "",
+          "precio": "$10.000"
+        },
+        {
+          "nombre": "Papas rejilla",
+          "detalle": "",
+          "precio": "$9.000"
+        }
       ]
     },
     {
       "seccion": "Postres",
       "platos": [
-        { "nombre": "Flan de coco", "detalle": "Caramelo de sal marina", "precio": "" },
-        { "nombre": "Helado de limón y albahaca", "detalle": "", "precio": "" },
-        { "nombre": "Volcán de chocolate", "detalle": "Crema batida", "precio": "" }
+        {
+          "nombre": "Crema catalana",
+          "detalle": "",
+          "precio": "$15.000"
+        },
+        {
+          "nombre": "Chocolate, oliva y pan",
+          "detalle": "",
+          "precio": "$14.000"
+        }
       ]
     },
     {
       "seccion": "Bebidas",
       "platos": [
-        { "nombre": "Vinos blancos por copa", "detalle": "Consultá la selección del día", "precio": "" },
-        { "nombre": "Vermut de la casa", "detalle": "Soda, naranja, aceituna", "precio": "" },
-        { "nombre": "Limonada de jengibre", "detalle": "", "precio": "" }
+        {
+          "nombre": "Agua Morgade",
+          "detalle": "Con o sin gas",
+          "precio": "$5.500"
+        },
+        {
+          "nombre": "Lata línea Coca-Cola",
+          "detalle": "",
+          "precio": "$6.000"
+        },
+        {
+          "nombre": "Porrón Heineken",
+          "detalle": "",
+          "precio": "$8.000"
+        },
+        {
+          "nombre": "Porrón Corona sin alcohol",
+          "detalle": "",
+          "precio": "$8.000"
+        },
+        {
+          "nombre": "Copa Nido del Tigre",
+          "detalle": "Torrontés",
+          "precio": "$14.000"
+        },
+        {
+          "nombre": "Copa Costa & Pampa",
+          "detalle": "Pinot Noir",
+          "precio": "$12.000"
+        },
+        {
+          "nombre": "Copa La Mascota",
+          "detalle": "Rosé",
+          "precio": "$12.000"
+        },
+        {
+          "nombre": "Vermú Lunfa",
+          "detalle": "Rosso",
+          "precio": "$13.000"
+        },
+        {
+          "nombre": "Vermú Cinzano Segundo",
+          "detalle": "Rojo",
+          "precio": "$9.000"
+        },
+        {
+          "nombre": "Gin tonic",
+          "detalle": "Tanqueray, Bossa Nova",
+          "precio": "$15.000"
+        },
+        {
+          "nombre": "Aperol Spritz",
+          "detalle": "",
+          "precio": "$12.000"
+        },
+        {
+          "nombre": "Café Nespresso",
+          "detalle": "",
+          "precio": "$6.500"
+        }
+      ]
+    }
+  ],
+  "vinos": [
+    {
+      "seccion": "Blancos",
+      "platos": [
+        {
+          "nombre": "Alma Gemela, Criolla Blanca, 2024",
+          "detalle": "",
+          "precio": "$28.000"
+        },
+        {
+          "nombre": "Les Astronautes, Torrontés, 2023",
+          "detalle": "",
+          "precio": "$32.000"
+        },
+        {
+          "nombre": "Terra Camiare, Ovum Reserva Blanco, 2024",
+          "detalle": "",
+          "precio": "$36.000"
+        },
+        {
+          "nombre": "Esperando a los Bárbaros, Blend Blanco, 2025",
+          "detalle": "",
+          "precio": "$38.000"
+        },
+        {
+          "nombre": "Piccolo Banfi, Sauvignon Blanc, 2025",
+          "detalle": "",
+          "precio": "$39.000"
+        },
+        {
+          "nombre": "Sierra Lima Alfa, Chivatina, Torrontés, 2024",
+          "detalle": "",
+          "precio": "$39.000"
+        },
+        {
+          "nombre": "Costa & Pampa, Albariño, 2025",
+          "detalle": "",
+          "precio": "$41.000"
+        },
+        {
+          "nombre": "Canopus, FEP, Semillón, 2025",
+          "detalle": "",
+          "precio": "$42.000"
+        },
+        {
+          "nombre": "Tacuil, RD, Sauvignon Blanc, 2025",
+          "detalle": "",
+          "precio": "$42.000"
+        },
+        {
+          "nombre": "Terra Camiare, Socavones, Blend de Blancas, 2023",
+          "detalle": "",
+          "precio": "$42.000"
+        },
+        {
+          "nombre": "Altar Uco, Edad Moderna, Blend Blanco, 2024",
+          "detalle": "",
+          "precio": "$43.000"
+        },
+        {
+          "nombre": "Escala Humana, Livverá, Chenin Blanc, 2026",
+          "detalle": "",
+          "precio": "$44.000"
+        },
+        {
+          "nombre": "Santé, Deusa, Ensamble de Blancas, 2025",
+          "detalle": "",
+          "precio": "$45.000"
+        },
+        {
+          "nombre": "Cara Sur, Blanco, Torrontés, 2023",
+          "detalle": "",
+          "precio": "$46.000"
+        },
+        {
+          "nombre": "EGGO Blanc de Cal, Sauv Blanc - Semillón, 2024",
+          "detalle": "",
+          "precio": "$54.000"
+        },
+        {
+          "nombre": "La Coste de Los Andes, Chardonnay, 2024",
+          "detalle": "",
+          "precio": "$59.000"
+        },
+        {
+          "nombre": "Geografía Extraordinaria, Blancas de Uco, 2022",
+          "detalle": "",
+          "precio": "$66.000"
+        },
+        {
+          "nombre": "El Corazón Manda, Semillón, 2024",
+          "detalle": "",
+          "precio": "$60.000"
+        },
+        {
+          "nombre": "Montesco, Agua de Roca, Sauvignon Blanc, 2025",
+          "detalle": "",
+          "precio": "$79.000"
+        }
+      ]
+    },
+    {
+      "seccion": "Naranjos",
+      "platos": [
+        {
+          "nombre": "Cara Sur, Naranjo, 2024",
+          "detalle": "",
+          "precio": "$46.000"
+        },
+        {
+          "nombre": "Escala Humana, Livverá, Malvasía, 2025",
+          "detalle": "",
+          "precio": "$44.000"
+        },
+        {
+          "nombre": "Alma Gemela, Amber Wine - Roussanne, 2024",
+          "detalle": "",
+          "precio": "$47.000"
+        },
+        {
+          "nombre": "Vía Revolucionaria, Torrontés Brutal, 2024",
+          "detalle": "",
+          "precio": "$53.000"
+        },
+        {
+          "nombre": "Santé, Sauvignon Punk, 2025",
+          "detalle": "",
+          "precio": "$58.000"
+        }
+      ]
+    },
+    {
+      "seccion": "Rosados",
+      "platos": [
+        {
+          "nombre": "Turbio, Pinkgiovese, 2025",
+          "detalle": "",
+          "precio": "$32.000"
+        },
+        {
+          "nombre": "Rocamadre, Rosado, Pinot Noir, 2025",
+          "detalle": "",
+          "precio": "$43.000"
+        },
+        {
+          "nombre": "Alma Gemela, Mourvèdre Rosé, 2026",
+          "detalle": "",
+          "precio": "$47.000"
+        },
+        {
+          "nombre": "Santé, Rosé de Ánfora, Malbec, 2025",
+          "detalle": "",
+          "precio": "$56.000"
+        }
+      ]
+    },
+    {
+      "seccion": "Espumantes",
+      "platos": [
+        {
+          "nombre": "Phillippe Caraguel, Extra Brut Blanco, NV",
+          "detalle": "",
+          "precio": "$30.000"
+        },
+        {
+          "nombre": "Les Astronautes, Pino Pinot, Brut Nature, NV",
+          "detalle": "",
+          "precio": "$41.000"
+        },
+        {
+          "nombre": "Phillippe Caraguel, Extra Brut Rosado, NV",
+          "detalle": "",
+          "precio": "$30.000"
+        }
+      ]
+    },
+    {
+      "seccion": "Tintos",
+      "platos": [
+        {
+          "nombre": "Les Astronautes, Criolla, 2024",
+          "detalle": "",
+          "precio": "$29.000"
+        },
+        {
+          "nombre": "Piccolo Banfi, Malbec, 2024",
+          "detalle": "",
+          "precio": "$30.000"
+        },
+        {
+          "nombre": "Costa & Pampa, Pinot Noir, 2025",
+          "detalle": "",
+          "precio": "$41.000"
+        },
+        {
+          "nombre": "Santé, Fractal Carbónica, Malbec - Cab Franc",
+          "detalle": "",
+          "precio": "$39.000"
+        },
+        {
+          "nombre": "Nodo, Pinot Noir, 2024",
+          "detalle": "",
+          "precio": "$41.000"
+        },
+        {
+          "nombre": "Tacuil, RD, Malbec - Cab Sauvignon, 2025",
+          "detalle": "",
+          "precio": "$42.000"
+        },
+        {
+          "nombre": "Escala Humana, Livverá, Bequignol, 2024",
+          "detalle": "",
+          "precio": "$44.000"
+        },
+        {
+          "nombre": "La Cayetana, Pinot Noir, 2025",
+          "detalle": "",
+          "precio": "$53.000"
+        },
+        {
+          "nombre": "Escala Humana, Livverá, Sangiovese, 2023",
+          "detalle": "",
+          "precio": "$44.000"
+        },
+        {
+          "nombre": "Alma Gemela, Lavalle, Garnacha, 2023",
+          "detalle": "",
+          "precio": "$47.000"
+        },
+        {
+          "nombre": "Zorzal, Eggo Filoso, Pinot Noir, 2025",
+          "detalle": "",
+          "precio": "$54.000"
+        },
+        {
+          "nombre": "Costa, Sapo, Malbec, 2025",
+          "detalle": "",
+          "precio": "$49.000"
+        },
+        {
+          "nombre": "Canopus, Malbec de Sed, 2024",
+          "detalle": "",
+          "precio": "$49.000"
+        },
+        {
+          "nombre": "Yanay, GSM, 2023",
+          "detalle": "",
+          "precio": "$57.000"
+        },
+        {
+          "nombre": "Rocamadre, Viñas Viejas, Criolla Chica, 2023",
+          "detalle": "",
+          "precio": "$62.000"
+        },
+        {
+          "nombre": "Costa, Sapo, Pinot Noir, 2025",
+          "detalle": "",
+          "precio": "$59.000"
+        }
+      ]
+    },
+    {
+      "seccion": "Importados",
+      "platos": [
+        {
+          "nombre": "Vicar’s Choice, Sauvignon Blanc, 2025",
+          "detalle": "",
+          "precio": "$53.000"
+        },
+        {
+          "nombre": "Barone Montalto, Pinot Grigio, 2025",
+          "detalle": "",
+          "precio": "$42.000"
+        },
+        {
+          "nombre": "Vicar’s Choice, Pinot Noir, 2018",
+          "detalle": "",
+          "precio": "$57.000"
+        }
       ]
     }
   ]

@@ -3,12 +3,13 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Margen — Cocina de mar · Palermo</title>
-<meta name="description" content="Margen, cocina de mar en Scalabrini Ortiz, Palermo. Menú del día, carta, horarios y cómo llegar.">
+<title>Margen — Cocina de mar · Palermo Soho</title>
+<meta name="description" content="Margen, cocina de mar en Av. Scalabrini Ortiz, Palermo Soho. Menú, carta de vinos y cómo llegar.">
 <meta name="theme-color" content="#031019">
 <meta property="og:title" content="Margen — Cocina de mar">
-<meta property="og:description" content="Cocina de mar en Scalabrini Ortiz, Palermo.">
+<meta property="og:description" content="Cocina de mar en Scalabrini Ortiz, Palermo Soho.">
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
   // Antes de pintar: telón de entrada solo la primera vez de la sesión.
   (function (h) {
@@ -23,15 +24,15 @@
 <div class="gl-fallback" aria-hidden="true"></div>
 
 <div class="curtain" aria-hidden="true">
-  <span class="curtain__word">Margen</span>
-  <span class="curtain__line"></span>
+  <img class="curtain__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206">
+  <span class="curtain__word">{{logo}}</span>
 </div>
 
 <header class="site-header">
-  <a class="site-header__logo" href="#inicio" aria-label="Margen — ir al inicio">Margen</a>
+  <a class="site-header__logo" href="#inicio" aria-label="Margen — ir al inicio">{{logo}}</a>
   <nav class="site-header__nav" aria-label="Principal">
     <a href="#menu">Menú</a>
-    <a href="#carta">Carta</a>
+    <a href="#vinos">Vinos</a>
     <a href="#visitanos">Visitanos</a>
     <button class="site-header__menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="overlay">
       <span></span><span></span>
@@ -43,26 +44,28 @@
   <nav aria-label="Menú">
     <ol class="overlay__list">
       <li><a href="#inicio" tabindex="-1"><span>01</span>Inicio</a></li>
-      <li><a href="#menu" tabindex="-1"><span>02</span>Menú del día</a></li>
-      <li><a href="#carta" tabindex="-1"><span>03</span>Carta</a></li>
+      <li><a href="#menu" tabindex="-1"><span>02</span>Menú</a></li>
+      <li><a href="#vinos" tabindex="-1"><span>03</span>Vinos</a></li>
       <li><a href="#visitanos" tabindex="-1"><span>04</span>Visitanos</a></li>
     </ol>
   </nav>
   <div class="overlay__foot">
+    <img class="overlay__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206">
     <a href="{{mapa}}" target="_blank" rel="noopener" tabindex="-1">{{direccion}}</a>
-    <a href="{{instagram}}" target="_blank" rel="noopener" tabindex="-1">Instagram ↗</a>
+    <a href="{{instagram}}" target="_blank" rel="noopener" tabindex="-1">{{instagram_usuario}} ↗</a>
   </div>
 </div>
 
 <main>
   <section class="hero" id="inicio">
-    <p class="hero__kicker reveal">Cocina de mar — Palermo</p>
-    <h1 class="hero__title reveal">Margen</h1>
-    <p class="hero__line reveal">Lo que el mar deja en la orilla,<br>servido en Scalabrini Ortiz.</p>
+    <p class="hero__kicker reveal">Cocina de mar — Palermo Soho</p>
+    <h1 class="hero__title reveal">{{logo}}</h1>
+    <img class="hero__fish reveal" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206">
     <div class="hero__actions reveal">
-      <a class="btn btn--solid" href="#carta">Ver la carta</a>
+      <a class="btn btn--solid" href="#menu">Ver el menú</a>
+      <a class="btn btn--ghost" href="#vinos">Vinos</a>
       {{reservas}}
-      <a class="btn btn--ghost btn--icon" href="{{instagram}}" target="_blank" rel="noopener" aria-label="Margen en Instagram">
+      <a class="btn btn--ghost btn--icon" href="{{instagram}}" target="_blank" rel="noopener" aria-label="Margen en Instagram ({{instagram_usuario}})">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"/></svg>
       </a>
     </div>
@@ -71,23 +74,24 @@
     </a>
   </section>
 
-  <section class="panel menu" id="menu" aria-labelledby="menu-title">
+  <section class="panel carta" id="menu" aria-labelledby="menu-title">
     <header class="panel__head reveal">
       <p class="panel__num">01</p>
-      <h2 class="panel__title" id="menu-title">{{menu_titulo}}</h2>
-      <p class="panel__intro">{{menu_descripcion}}</p>
-      {{menu_precio}}
+      <h2 class="panel__title" id="menu-title">Menú</h2>
     </header>
-    <ol class="menu__courses">{{menu_pasos}}</ol>
+    <nav class="carta__tabs" aria-label="Secciones del menú">{{menu_tabs}}</nav>
+    <div class="carta__groups">{{menu}}</div>
+    <img class="panel__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206" loading="lazy">
   </section>
 
-  <section class="panel carta" id="carta" aria-labelledby="carta-title">
+  <section class="panel carta" id="vinos" aria-labelledby="vinos-title">
     <header class="panel__head reveal">
       <p class="panel__num">02</p>
-      <h2 class="panel__title" id="carta-title">Carta</h2>
+      <h2 class="panel__title" id="vinos-title">Vinos</h2>
     </header>
-    <nav class="carta__tabs" aria-label="Secciones de la carta">{{carta_tabs}}</nav>
-    <div class="carta__groups">{{carta}}</div>
+    <nav class="carta__tabs" aria-label="Secciones de la carta de vinos">{{vinos_tabs}}</nav>
+    <div class="carta__groups">{{vinos}}</div>
+    <img class="panel__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206" loading="lazy">
   </section>
 
   <section class="panel visit" id="visitanos" aria-labelledby="visit-title">
@@ -96,24 +100,27 @@
       <h2 class="panel__title" id="visit-title">Visitanos</h2>
     </header>
     <div class="visit__grid reveal">
-      <div>
-        <h3 class="visit__label">Dónde</h3>
-        <p class="visit__text"><a href="{{mapa}}" target="_blank" rel="noopener">{{direccion}} ↗</a></p>
+      <div class="visit__info">
+        <div>
+          <h3 class="visit__label">Dónde</h3>
+          <p class="visit__text"><a href="{{mapa}}" target="_blank" rel="noopener">{{direccion}} ↗</a></p>
+        </div>
+        {{horarios}}
+        <div>
+          <h3 class="visit__label">Seguinos</h3>
+          <p class="visit__text"><a href="{{instagram}}" target="_blank" rel="noopener">{{instagram_usuario}} ↗</a></p>
+        </div>
       </div>
-      <div>
-        <h3 class="visit__label">Horarios</h3>
-        <ul class="visit__hours">{{horarios}}</ul>
-      </div>
-      <div>
-        <h3 class="visit__label">Seguinos</h3>
-        <p class="visit__text"><a href="{{instagram}}" target="_blank" rel="noopener">Instagram ↗</a></p>
+      <div class="visit__map">
+        <iframe src="{{mapa_embed}}" title="Mapa: Margen en Scalabrini Ortiz, Palermo Soho" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
     </div>
   </section>
 </main>
 
 <footer class="site-footer">
-  <span>© Margen — Cocina de mar</span>
+  <img class="site-footer__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206" loading="lazy">
+  <span>© Margen — Cocina de mar · <a href="{{instagram}}" target="_blank" rel="noopener">{{instagram_usuario}}</a></span>
   <a href="#inicio">Volver arriba ↑</a>
 </footer>
 

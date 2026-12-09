@@ -9,28 +9,26 @@ const slug = (s) => s.toLowerCase().normalize('NFD').replace(/[̀-ͯ]/g, '').rep
 
 function cartaPlugin() {
   const file = resolve(__dirname, 'src/data/carta.json');
+  const watched = [file, resolve(__dirname, 'src/brand/margen-logo.svg')];
   return {
     name: 'margen-carta',
     configureServer(server) {
-      server.watcher.add(file);
-      server.watcher.on('change', (f) => { if (f === file) server.ws.send({ type: 'full-reload' }); });
+      server.watcher.add(watched);
+      server.watcher.on('change', (f) => { if (watched.includes(f)) server.ws.send({ type: 'full-reload' }); });
     },
     transformIndexHtml(html) {
       const d = JSON.parse(readFileSync(file, 'utf8'));
       const L = d.local;
+      const logo = readFileSync(resolve(__dirname, 'src/brand/margen-logo.svg'), 'utf8')
+        .replace('<svg ', '<svg class="logo-svg" role="img" aria-label="Margen" ');
       const price = (p) => (p ? `<span class="dish__price">${esc(p)}</span>` : '');
 
-      const menu = d.menu.pasos.map((p, i) => `
-        <li class="course reveal" style="--i:${i}">
-          <span class="course__step">0${i + 1} — ${esc(p.paso)}</span>
-          <h3 class="course__dish">${esc(p.plato)}</h3>
-          ${p.detalle ? `<p class="course__detail">${esc(p.detalle)}</p>` : ''}
-        </li>`).join('');
-
-      const tabs = d.carta.map((s) => `<a class="carta__tab" href="#c-${slug(s.seccion)}">${esc(s.seccion)}</a>`).join('');
-      const carta = d.carta.map((s) => `
-        <section class="carta__group reveal" id="c-${slug(s.seccion)}" aria-labelledby="h-${slug(s.seccion)}">
-          <h3 class="carta__group-title" id="h-${slug(s.seccion)}">${esc(s.seccion)}</h3>
+      // una lista de secciones con pestañas (sirve para el menú y para los vinos)
+      const block = (key, groups) => {
+        const tabs = groups.map((s) => `<a class="carta__tab" href="#${key}-${slug(s.seccion)}">${esc(s.seccion)}</a>`).join('');
+        const body = groups.map((s) => `
+        <section class="carta__group reveal" id="${key}-${slug(s.seccion)}" aria-labelledby="h-${key}-${slug(s.seccion)}">
+          <h3 class="carta__group-title" id="h-${key}-${slug(s.seccion)}">${esc(s.seccion)}</h3>
           <ul class="carta__list">
             ${s.platos.map((p) => `
             <li class="dish">
@@ -39,22 +37,30 @@ function cartaPlugin() {
             </li>`).join('')}
           </ul>
         </section>`).join('');
+        return { tabs, body };
+      };
+      const menu = block('m', d.menu);
+      const vinos = block('v', d.vinos);
 
-      const horarios = L.horarios.map(([d1, h]) => `<li><span>${esc(d1)}</span><span>${esc(h)}</span></li>`).join('');
-      const reservas = L.reservas
-        ? `<a class="btn btn--solid" href="${esc(L.reservas)}" target="_blank" rel="noopener">Reservar</a>`
+      const horarios = L.horarios.length
+        ? `<div><h3 class="visit__label">Horarios</h3><ul class="visit__hours">${L.horarios.map(([d1, h]) => `<li><span>${esc(d1)}</span><span>${esc(h)}</span></li>`).join('')}</ul></div>`
         : '';
+      const reservas = L.reservas
+        ? `<a class="btn btn--ghost" href="${esc(L.reservas)}" target="_blank" rel="noopener">Reservar</a>`
+        : '';
+      const mapEmbed = `https://www.google.com/maps?q=${L.lat},${L.lng}&z=16&output=embed`;
 
       return html
+        .replaceAll('{{logo}}', logo)
         .replaceAll('{{direccion}}', esc(L.direccion))
         .replaceAll('{{mapa}}', esc(L.mapa))
+        .replaceAll('{{mapa_embed}}', esc(mapEmbed))
         .replaceAll('{{instagram}}', esc(L.instagram))
-        .replace('{{menu_titulo}}', esc(d.menu.titulo))
-        .replace('{{menu_descripcion}}', esc(d.menu.descripcion))
-        .replace('{{menu_precio}}', d.menu.precio ? `<p class="menu__price">${esc(d.menu.precio)}</p>` : '')
-        .replace('{{menu_pasos}}', menu)
-        .replace('{{carta_tabs}}', tabs)
-        .replace('{{carta}}', carta)
+        .replaceAll('{{instagram_usuario}}', esc(L.instagram_usuario))
+        .replace('{{menu_tabs}}', menu.tabs)
+        .replace('{{menu}}', menu.body)
+        .replace('{{vinos_tabs}}', vinos.tabs)
+        .replace('{{vinos}}', vinos.body)
         .replace('{{horarios}}', horarios)
         .replaceAll('{{reservas}}', reservas);
     },
