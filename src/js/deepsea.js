@@ -115,6 +115,20 @@ export function createDeepSea({ lowPower = false } = {}) {
   const camera = new THREE.PerspectiveCamera(52, window.innerWidth / window.innerHeight, 0.05, 80);
   scene.add(camera);
 
+  // Reflejos: un entorno suave (claridad arriba, oscuro abajo) para el brillo de peces y vidrio.
+  {
+    const envScene = new THREE.Scene();
+    envScene.add(new THREE.Mesh(new THREE.SphereGeometry(10, 32, 16), new THREE.ShaderMaterial({
+      side: THREE.BackSide,
+      vertexShader: 'varying vec3 vP; void main(){ vP = position; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }',
+      fragmentShader: 'varying vec3 vP; void main(){ float h = normalize(vP).y; gl_FragColor = vec4(mix(vec3(0.01,0.04,0.05), vec3(0.35,0.6,0.65), smoothstep(-0.2, 0.9, h)), 1.0); }',
+    })));
+    const pmrem = new THREE.PMREMGenerator(renderer);
+    scene.environment = pmrem.fromScene(envScene, 0.04).texture;
+    scene.environmentIntensity = 0.6;
+    pmrem.dispose();
+  }
+
   // Luz ambiente mínima (casi no llega el sol) + la luz del ROV, que viaja con la cámara.
   scene.add(new THREE.HemisphereLight('#3d8aa0', '#123029', 1.1));
   const rov = new THREE.SpotLight('#dff2ff', 22, 30, 0.7, 0.9, 1.2);
@@ -176,14 +190,14 @@ export function createDeepSea({ lowPower = false } = {}) {
 
   /* corales sobre rocas */
   for (const [x, z] of corals) {
-    const c = coralCluster(rnd, bump);
+    const c = coralCluster(rnd, bump, lowPower);
     c.position.set(x, groundY(x, z) - 0.12, z);
     c.rotation.y = rnd() * 6.28;
     scene.add(c);
   }
 
   /* estrellas de mar desparramadas (más cerca del camino) */
-  scene.add(starfishField(lowPower ? 22 : 40, () => {
+  scene.add(starfishField(lowPower ? 12 : 18, () => {
     const x = (rnd() - 0.5) * 9, z = -0.5 - rnd() * 36;
     return { x, y: groundY(x, z), z, r: rnd };
   }, bump));
@@ -193,7 +207,7 @@ export function createDeepSea({ lowPower = false } = {}) {
   scene.add(fish.group);
 
   // sedimento fino y piedras chicas desparramadas
-  const pebbleGeo = new THREE.DodecahedronGeometry(1, 0);
+  const pebbleGeo = new THREE.IcosahedronGeometry(1, 2);
   const pebbles = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({ color: '#6d7a72', roughness: 1 }), lowPower ? 220 : 500);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
   for (let i = 0; i < pebbles.count; i++) {
@@ -272,6 +286,10 @@ export function createDeepSea({ lowPower = false } = {}) {
           c.r = texture2D(tScene, uv + vec2(0.0012, 0.0)).r;
           c.g = texture2D(tScene, uv).g;
           c.b = texture2D(tScene, uv - vec2(0.0012, 0.0)).b;
+          // el agua absorbe el rojo: desaturar y llevar todo hacia el verde azulado
+          float lum = dot(c, vec3(0.299, 0.587, 0.114));
+          c = mix(c, lum * vec3(0.78, 1.0, 1.04), 0.42);
+          c.r *= 0.9;
           // arriba: sin luz, se pierde en el azul profundo
           c = mix(c, uDeep, smoothstep(0.45, 1.0, vUv.y) * 0.85);
           // viñeta y grano de cámara submarina

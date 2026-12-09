@@ -1,6 +1,7 @@
 // Vida y objetos del fondo: botella con mensaje, ancla con cadena, estrellas de mar,
-// corales (ramificados, cerebro, abanico, esponjas tubo), rocas y peces nadando.
-// Todo procedural, sin modelos externos.
+// corales de profundidad (ramificados, abanicos, cerebro, esponjas), rocas y peces.
+// Todo procedural, sin modelos externos. Paleta apagada (a esa profundidad el agua se come el color)
+// y una capa de sedimento sobre las caras que miran hacia arriba.
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
@@ -9,7 +10,7 @@ import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js
 const V = (x, y, z) => new THREE.Vector3(x, y, z);
 const UP = V(0, 1, 0);
 
-/** Une geometrías dejando solo posición + normal (evita incompatibilidades de atributos). */
+/** Une geometrías dejando solo posición + normal. */
 function merge(geos) {
   const clean = geos.map((g) => {
     const n = g.index ? g.toNonIndexed() : g;
@@ -21,35 +22,72 @@ function merge(geos) {
   return m;
 }
 
+function hash3(x, y, z) {
+  const s = Math.sin(x * 127.1 + y * 311.7 + z * 74.7) * 43758.5453;
+  return s - Math.floor(s);
+}
+function noise3(x, y, z) {
+  const xi = Math.floor(x), yi = Math.floor(y), zi = Math.floor(z);
+  const xf = x - xi, yf = y - yi, zf = z - zi;
+  const u = xf * xf * (3 - 2 * xf), v = yf * yf * (3 - 2 * yf), w = zf * zf * (3 - 2 * zf);
+  const l = (a, b, t) => a + (b - a) * t;
+  const c = (i, j, k) => hash3(xi + i, yi + j, zi + k);
+  return l(
+    l(l(c(0, 0, 0), c(1, 0, 0), u), l(c(0, 1, 0), c(1, 1, 0), u), v),
+    l(l(c(0, 0, 1), c(1, 0, 1), u), l(c(0, 1, 1), c(1, 1, 1), u), v),
+    w,
+  );
+}
+function fbm3(x, y, z, oct = 4) {
+  let s = 0, a = 0.5, f = 1;
+  for (let i = 0; i < oct; i++) { s += noise3(x * f, y * f, z * f) * a; f *= 2.1; a *= 0.5; }
+  return s;
+}
+
+const SILT = new THREE.Color('#a9a58f');
+
+/** Sedimento: las caras que miran hacia arriba se cubren de un polvo arena. */
+function silted(material, amount = 0.55) {
+  material.onBeforeCompile = (s) => {
+    s.uniforms.uSilt = { value: SILT };
+    s.uniforms.uSiltAmt = { value: amount };
+    s.fragmentShader = s.fragmentShader
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSilt; uniform float uSiltAmt;')
+      .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
+        vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
+        float silt = smoothstep(0.35, 0.95, dot(normal, upV)) * uSiltAmt;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSilt, silt);`);
+  };
+  material.customProgramCacheKey = () => 'silted';
+  return material;
+}
+
 /* ---------- botella con mensaje ---------- */
 
 export function messageBottle() {
   const g = new THREE.Group();
-  // perfil de una botella de vino (radio, altura)
   const prof = [[0, 0], [0.075, 0], [0.082, 0.01], [0.082, 0.21], [0.07, 0.25], [0.032, 0.3], [0.026, 0.38], [0.03, 0.39], [0.03, 0.4], [0, 0.4]]
     .map(([x, y]) => new THREE.Vector2(x, y));
   const glass = new THREE.Mesh(
-    new THREE.LatheGeometry(prof, 28),
+    new THREE.LatheGeometry(prof, 48),
     new THREE.MeshStandardMaterial({
-      color: '#7fb39a', roughness: 0.08, metalness: 0.1, transparent: true, opacity: 0.38,
-      side: THREE.DoubleSide, depthWrite: false, emissive: '#0d2a22', emissiveIntensity: 0.4,
+      color: '#6f9c86', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.36,
+      side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6,
     }),
   );
   glass.renderOrder = 2;
-  // el mensaje: papel enrollado, atado con un hilo rojo
-  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.19, 18), new THREE.MeshStandardMaterial({ color: '#efe2c0', roughness: 0.9, emissive: '#3a2f1c', emissiveIntensity: 0.25 }));
+  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.19, 32), new THREE.MeshStandardMaterial({ color: '#e4d6b4', roughness: 0.9, emissive: '#2a2216', emissiveIntensity: 0.25 }));
   paper.position.y = 0.13;
   paper.rotation.z = 0.08;
-  const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.19, 18, 1, true, 0, 1.2), new THREE.MeshStandardMaterial({ color: '#d8c49a', roughness: 0.9, side: THREE.DoubleSide }));
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.19, 24, 1, true, 0, 1.2), new THREE.MeshStandardMaterial({ color: '#cdb991', roughness: 0.9, side: THREE.DoubleSide }));
   edge.position.copy(paper.position);
   edge.rotation.copy(paper.rotation);
-  const string = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.004, 6, 20), new THREE.MeshStandardMaterial({ color: '#9b2a22', roughness: 0.7 }));
+  const string = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.004, 8, 32), new THREE.MeshStandardMaterial({ color: '#7d2a22', roughness: 0.7 }));
   string.position.y = 0.13;
   string.rotation.x = Math.PI / 2;
-  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.05, 14), new THREE.MeshStandardMaterial({ color: '#9a7046', roughness: 1 }));
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.05, 24), new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 1 }));
   cork.position.y = 0.395;
   g.add(paper, edge, string, cork, glass);
-  // acostada sobre la arena
   const holder = new THREE.Group();
   g.rotation.z = Math.PI / 2;
   g.position.set(0.2, 0.08, 0);
@@ -61,43 +99,36 @@ export function messageBottle() {
 /* ---------- ancla con cadena ---------- */
 
 export function anchorWithChain(rustMap) {
-  const iron = new THREE.MeshStandardMaterial({ map: rustMap, color: '#b98a6a', roughness: 0.85, metalness: 0.35 });
+  const iron = silted(new THREE.MeshStandardMaterial({ map: rustMap, color: '#9c8270', roughness: 0.9, metalness: 0.3 }), 0.45);
   const parts = [];
-  // caña
-  const shank = new THREE.CylinderGeometry(0.06, 0.07, 1.6, 10);
+  const shank = new THREE.CylinderGeometry(0.06, 0.07, 1.6, 24);
   shank.translate(0, 0.8, 0);
   parts.push(shank);
-  // cepo (barra cruzada arriba)
-  const stock = new THREE.CylinderGeometry(0.045, 0.045, 1.1, 8);
+  const stock = new THREE.CylinderGeometry(0.045, 0.045, 1.1, 20);
   stock.rotateX(Math.PI / 2);
   stock.translate(0, 1.38, 0);
   parts.push(stock);
-  // arganeo
-  const ring = new THREE.TorusGeometry(0.13, 0.03, 8, 20);
+  const ring = new THREE.TorusGeometry(0.13, 0.03, 14, 36);
   ring.translate(0, 1.72, 0);
   parts.push(ring);
-  // brazos curvos + uñas
-  const arms = new THREE.TorusGeometry(0.62, 0.06, 8, 24, Math.PI);
+  const arms = new THREE.TorusGeometry(0.62, 0.06, 16, 48, Math.PI);
   arms.rotateZ(Math.PI);
   arms.translate(0, 0.62, 0);
   parts.push(arms);
   for (const sx of [-1, 1]) {
-    const fluke = new THREE.ConeGeometry(0.15, 0.36, 4);
-    fluke.scale(1, 1, 0.35);
-    fluke.translate(sx * 0.62, 0.8, 0);
+    const fluke = new THREE.SphereGeometry(0.16, 20, 14);
+    fluke.scale(1, 1.3, 0.3);
+    fluke.translate(sx * 0.62, 0.78, 0);
     parts.push(fluke);
   }
-  const crown = new THREE.SphereGeometry(0.1, 10, 8);
-  parts.push(crown);
+  parts.push(new THREE.SphereGeometry(0.1, 20, 14));
   const anchor = new THREE.Mesh(merge(parts), iron);
-  // acostada, un brazo clavado en la arena
   anchor.rotation.set(-Math.PI / 2 + 0.12, 0, 0.35);
   anchor.position.y = 0.06;
 
   const g = new THREE.Group();
   g.add(anchor);
-  // cadena serpenteando por la arena desde el arganeo
-  const linkGeo = new THREE.TorusGeometry(0.09, 0.022, 6, 14);
+  const linkGeo = new THREE.TorusGeometry(0.09, 0.022, 10, 24);
   linkGeo.scale(1.5, 1, 1);
   const links = 26;
   const chain = new THREE.InstancedMesh(linkGeo, iron, links);
@@ -108,7 +139,6 @@ export function anchorWithChain(rustMap) {
     x += Math.cos(a) * 0.2;
     z += Math.sin(a) * 0.2;
     q.setFromEuler(e.set(i % 2 ? Math.PI / 2 : 0.1, -a, 0, 'YXZ'));
-    // la cadena primero se levanta del arganeo y después se apoya
     m.compose(V(x, 0.05 + Math.max(0, 6 - i) * 0.02, z), q, V(1, 1, 1));
     chain.setMatrixAt(i, m);
   }
@@ -120,134 +150,150 @@ export function anchorWithChain(rustMap) {
 /* ---------- estrellas de mar ---------- */
 
 export function starfishField(count, place, bump) {
+  // brazos redondeados con curvas (nada de puntas rectas)
   const shape = new THREE.Shape();
-  for (let i = 0; i <= 10; i++) {
-    const a = (i / 10) * Math.PI * 2 + Math.PI / 2;
-    const r = i % 2 ? 0.36 : 1;
-    i === 0 ? shape.moveTo(Math.cos(a) * r, Math.sin(a) * r) : shape.lineTo(Math.cos(a) * r, Math.sin(a) * r);
+  const arms = 5, R = 1, r = 0.3;
+  for (let i = 0; i < arms; i++) {
+    const a = (i / arms) * Math.PI * 2 + Math.PI / 2;
+    const aPrev = a - Math.PI / arms, aNext = a + Math.PI / arms;
+    const inner = (ang) => [Math.cos(ang) * r, Math.sin(ang) * r];
+    if (i === 0) shape.moveTo(...inner(aPrev));
+    const tip = [Math.cos(a) * R, Math.sin(a) * R];
+    const side = 0.13;
+    shape.quadraticCurveTo(Math.cos(a - 0.12) * R * 0.55, Math.sin(a - 0.12) * R * 0.55, tip[0] + Math.cos(a - Math.PI / 2) * side * 0.5, tip[1] + Math.sin(a - Math.PI / 2) * side * 0.5);
+    shape.quadraticCurveTo(tip[0] + Math.cos(a) * 0.08, tip[1] + Math.sin(a) * 0.08, tip[0] + Math.cos(a + Math.PI / 2) * side * 0.5, tip[1] + Math.sin(a + Math.PI / 2) * side * 0.5);
+    shape.quadraticCurveTo(Math.cos(a + 0.12) * R * 0.55, Math.sin(a + 0.12) * R * 0.55, ...inner(aNext));
   }
-  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.08, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.14, bevelSegments: 3 });
+  const geo = new THREE.ExtrudeGeometry(shape, { depth: 0.04, curveSegments: 16, bevelEnabled: true, bevelThickness: 0.12, bevelSize: 0.1, bevelSegments: 6 });
   geo.rotateX(-Math.PI / 2);
-  const mesh = new THREE.InstancedMesh(geo, new THREE.MeshStandardMaterial({ roughness: 0.75, bumpMap: bump, bumpScale: 3 }), count);
-  const colors = ['#e0612b', '#c93a2c', '#e89a4a', '#8e3b6c', '#f0b04f'].map((c) => new THREE.Color(c));
+  geo.computeVertexNormals();
+  const mat = silted(new THREE.MeshStandardMaterial({ roughness: 0.85, bumpMap: bump, bumpScale: 4 }), 0.35);
+  const mesh = new THREE.InstancedMesh(geo, mat, count);
+  const colors = ['#a65a3a', '#8f4236', '#b88350', '#9a6a5a'].map((c) => new THREE.Color(c));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   for (let i = 0; i < count; i++) {
-    const { x, y, z, r } = place(i);
-    const s = 0.1 + r() * 0.12;
-    q.setFromEuler(e.set((r() - 0.5) * 0.25, r() * 6.28, (r() - 0.5) * 0.25));
-    mesh.setMatrixAt(i, m.compose(V(x, y + s * 0.08, z), q, V(s, s, s)));
-    mesh.setColorAt(i, colors[Math.floor(r() * colors.length)]);
+    const { x, y, z, r: rr } = place(i);
+    const s = 0.09 + rr() * 0.08;
+    q.setFromEuler(e.set((rr() - 0.5) * 0.2, rr() * 6.28, (rr() - 0.5) * 0.2));
+    mesh.setMatrixAt(i, m.compose(V(x, y + s * 0.02, z), q, V(s, s, s)));
+    mesh.setColorAt(i, colors[Math.floor(rr() * colors.length)]);
   }
   return mesh;
 }
 
-/* ---------- corales ---------- */
+/* ---------- corales de profundidad ---------- */
 
-/** Coral ramificado (tipo cuerno de ciervo / abanico si flat = true). */
-function branchingGeo(r, { flat = false, depth = 4, len = 0.45, rad = 0.05 } = {}) {
+/** Ramas suaves (tubos curvos). flat = abanico (gorgonia). */
+function branchingGeo(r, { flat = false, depth = 4, len = 0.45, rad = 0.045 } = {}) {
   const parts = [];
   const grow = (base, dir, l, w, d) => {
-    const c = new THREE.CylinderGeometry(w * 0.7, w, l, 6, 1);
-    c.translate(0, l / 2, 0);
-    c.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, dir));
-    c.translate(base.x, base.y, base.z);
-    parts.push(c);
-    const tip = base.clone().addScaledVector(dir, l);
-    if (d === 0) {
-      const s = new THREE.SphereGeometry(w * 0.75, 6, 4);
-      s.translate(tip.x, tip.y, tip.z);
-      parts.push(s);
-      return;
-    }
-    const kids = 2 + (r() > 0.6 ? 1 : 0);
+    // una rama levemente curvada
+    const bend = V((r() - 0.5) * 0.25, 0, flat ? 0 : (r() - 0.5) * 0.25);
+    const mid = base.clone().addScaledVector(dir, l * 0.5).addScaledVector(bend, l);
+    const tip = base.clone().addScaledVector(dir, l).addScaledVector(bend, l * 0.6);
+    const curve = new THREE.CatmullRomCurve3([base, mid, tip]);
+    parts.push(new THREE.TubeGeometry(curve, 8, w, 12, false));
+    const cap = new THREE.SphereGeometry(w, 12, 8);
+    cap.translate(tip.x, tip.y, tip.z);
+    parts.push(cap);
+    if (d === 0) return;
+    const ndir = tip.clone().sub(mid).normalize();
+    const kids = 2 + (r() > 0.65 ? 1 : 0);
     for (let k = 0; k < kids; k++) {
-      const spread = 0.45 + r() * 0.4;
-      const az = flat ? (k % 2 ? 0 : Math.PI) : r() * Math.PI * 2;
-      const nd = dir.clone().add(V(Math.cos(az) * spread, 0.15, flat ? 0 : Math.sin(az) * spread)).normalize();
-      if (nd.y < 0.25) nd.y = 0.25;
-      grow(tip, nd.normalize(), l * (0.68 + r() * 0.15), w * 0.72, d - 1);
+      const spread = 0.35 + r() * 0.45;
+      const az = flat ? (k % 2 ? 0 : Math.PI) + (r() - 0.5) * 0.3 : r() * Math.PI * 2;
+      const nd = ndir.clone().add(V(Math.cos(az) * spread, 0.2, flat ? 0 : Math.sin(az) * spread)).normalize();
+      if (nd.y < 0.3) { nd.y = 0.3; nd.normalize(); }
+      grow(tip, nd, l * (0.7 + r() * 0.15), w * 0.74, d - 1);
     }
   };
-  grow(V(0, 0, 0), UP.clone(), len, rad, depth);
+  grow(V(0, -0.05, 0), UP.clone(), len, rad, depth);
   return merge(parts);
 }
 
-/** Coral cerebro: media esfera con surcos. */
+/** Coral cerebro: cúpula con surcos sinuosos. */
 function brainGeo(r) {
-  const g = new THREE.SphereGeometry(0.4, 48, 24, 0, Math.PI * 2, 0, Math.PI / 2);
+  const g = new THREE.SphereGeometry(0.4, 96, 48, 0, Math.PI * 2, 0, Math.PI / 2);
   const p = g.attributes.position;
   const v = new THREE.Vector3();
-  const f = 14 + r() * 6;
+  const f = 16 + r() * 6, k = r() * 10;
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
     const n = v.clone().normalize();
-    const ridge = Math.abs(Math.sin(v.x * f + Math.sin(v.z * f * 0.7) * 1.6 + v.y * 6));
-    v.addScaledVector(n, ridge * 0.03);
-    v.y *= 0.75;
+    const warp = fbm3(v.x * 4 + k, v.y * 4, v.z * 4, 3) * 4;
+    const ridge = Math.pow(Math.abs(Math.sin(v.x * f + warp)), 0.6);
+    v.addScaledVector(n, ridge * 0.022 + (fbm3(v.x * 3, v.y * 3 + k, v.z * 3, 2) - 0.5) * 0.08);
+    v.y *= 0.72;
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
   return g;
 }
 
-/** Esponjas tubo: varios cilindros abiertos. */
-function tubesGeo(r) {
-  const parts = [];
-  const n = 3 + Math.floor(r() * 4);
-  for (let i = 0; i < n; i++) {
-    const h = 0.25 + r() * 0.55, w = 0.05 + r() * 0.05;
-    const c = new THREE.CylinderGeometry(w * 1.15, w, h, 12, 1, true);
-    c.translate(0, h / 2, 0);
-    c.rotateX((r() - 0.5) * 0.4);
-    c.rotateZ((r() - 0.5) * 0.4);
-    c.translate((r() - 0.5) * 0.3, 0, (r() - 0.5) * 0.3);
-    parts.push(c);
+/** Esponja de vaso: copa abierta y lisa. */
+function vaseGeo(r) {
+  const h = 0.35 + r() * 0.45, w = 0.12 + r() * 0.1;
+  const pts = [];
+  for (let i = 0; i <= 16; i++) {
+    const t = i / 16;
+    pts.push(new THREE.Vector2(w * (0.35 + 0.75 * Math.pow(t, 0.8)) * (1 + Math.sin(t * 9) * 0.03), t * h));
   }
-  return merge(parts);
-}
-
-function rockGeo(r) {
-  const g = new THREE.DodecahedronGeometry(1, 2);
+  const g = new THREE.LatheGeometry(pts, 40);
   const p = g.attributes.position;
   const v = new THREE.Vector3();
   const k = r() * 10;
   for (let i = 0; i < p.count; i++) {
     v.fromBufferAttribute(p, i);
-    const d = 1 + Math.sin(v.x * 2.3 + k) * 0.12 + Math.sin(v.y * 3.1 + k * 2) * 0.1 + Math.sin(v.z * 2.7) * 0.1;
+    const d = 1 + (fbm3(v.x * 6 + k, v.y * 6, v.z * 6, 2) - 0.5) * 0.25;
+    p.setXYZ(i, v.x * d, v.y, v.z * d);
+  }
+  g.computeVertexNormals();
+  return g;
+}
+
+/** Roca orgánica: icosfera con ruido en varias escalas. */
+function rockGeo(r, detail) {
+  const g = new THREE.IcosahedronGeometry(1, detail);
+  const p = g.attributes.position;
+  const v = new THREE.Vector3();
+  const k = r() * 50;
+  for (let i = 0; i < p.count; i++) {
+    v.fromBufferAttribute(p, i);
+    const d = 0.78 + fbm3(v.x * 1.3 + k, v.y * 1.3, v.z * 1.3, 5) * 0.55;
     v.multiplyScalar(d);
-    v.y *= 0.6;
+    v.y *= 0.55;
     p.setXYZ(i, v.x, v.y, v.z);
   }
   g.computeVertexNormals();
   return g;
 }
 
-const CORAL_COLORS = ['#e2735a', '#d4558b', '#f2b45a', '#9a5bc0', '#e8907a', '#c94f4f', '#f0d08a'];
+// corales y esponjas de aguas profundas: marfil, salmón apagado, ocre, malva grisáceo
+const CORAL_COLORS = ['#e2d8c4', '#cf9e86', '#b98f86', '#c4a46e', '#a8999e', '#d8c3a4'];
 
-/** Un grupo de coral sobre una roca, a los costados del camino. */
-export function coralCluster(r, bump) {
+export function coralCluster(r, bump, lowPower = false) {
   const g = new THREE.Group();
-  const mat = (c, extra = {}) => new THREE.MeshStandardMaterial({ color: c, roughness: 0.8, bumpMap: bump, bumpScale: 2, ...extra });
+  const mat = (c, extra = {}) => silted(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, bumpMap: bump, bumpScale: 2.5, ...extra }));
   const pick = () => CORAL_COLORS[Math.floor(r() * CORAL_COLORS.length)];
 
-  const rs = 0.4 + r() * 0.6;
-  const rock = new THREE.Mesh(rockGeo(r), mat('#5b6a64', { roughness: 1 }));
+  const rs = 0.45 + r() * 0.7;
+  const rock = new THREE.Mesh(rockGeo(r, lowPower ? 4 : 5), silted(new THREE.MeshStandardMaterial({ color: '#4f5953', roughness: 1, bumpMap: bump, bumpScale: 4 }), 0.7));
   rock.scale.setScalar(rs);
   g.add(rock);
-  const top = rs * 0.5;
+  const top = rs * 0.42;
 
-  const n = 2 + Math.floor(r() * 3);
+  const n = 1 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) {
     const kind = r();
     let mesh;
-    if (kind < 0.35) mesh = new THREE.Mesh(branchingGeo(r, { depth: 3 + (r() > 0.5 ? 1 : 0) }), mat(pick()));
-    else if (kind < 0.55) mesh = new THREE.Mesh(branchingGeo(r, { flat: true, depth: 4, len: 0.35, rad: 0.025 }), mat(pick(), { side: THREE.DoubleSide }));
-    else if (kind < 0.75) mesh = new THREE.Mesh(brainGeo(r), mat(r() > 0.5 ? '#c9a86a' : '#b9c07a'));
-    else mesh = new THREE.Mesh(tubesGeo(r), mat(pick(), { side: THREE.DoubleSide }));
-    const a = r() * Math.PI * 2, d = r() * rs * 0.6;
-    mesh.position.set(Math.cos(a) * d, top * (0.6 + r() * 0.4), Math.sin(a) * d);
-    mesh.rotation.y = r() * 6.28;
-    mesh.scale.setScalar(0.8 + r() * 0.9);
+    if (kind < 0.35) mesh = new THREE.Mesh(branchingGeo(r, { depth: lowPower ? 3 : 4 }), mat(pick()));
+    else if (kind < 0.55) mesh = new THREE.Mesh(branchingGeo(r, { flat: true, depth: 4, len: 0.32, rad: 0.018 }), mat(pick(), { side: THREE.DoubleSide }));
+    else if (kind < 0.75) mesh = new THREE.Mesh(brainGeo(r), mat(r() > 0.5 ? '#b4a27c' : '#a3a07e'));
+    else mesh = new THREE.Mesh(vaseGeo(r), mat(r() > 0.5 ? '#c9b58a' : '#d6cdb8', { side: THREE.DoubleSide }));
+    const a = r() * Math.PI * 2, d = r() * rs * 0.5;
+    mesh.position.set(Math.cos(a) * d, top * (0.7 + r() * 0.3), Math.sin(a) * d);
+    mesh.rotation.set((r() - 0.5) * 0.2, r() * 6.28, (r() - 0.5) * 0.2);
+    mesh.scale.setScalar(0.8 + r() * 0.8);
     g.add(mesh);
   }
   return g;
@@ -255,121 +301,235 @@ export function coralCluster(r, bump) {
 
 /* ---------- peces ---------- */
 
-function fishGeo() {
-  // cuerpo a lo largo de +z (cabeza adelante), cola en -z
-  const body = new THREE.SphereGeometry(0.5, 14, 10);
-  body.scale(0.2, 0.44, 1);
-  const tail = new THREE.BufferGeometry();
-  tail.setAttribute('position', new THREE.Float32BufferAttribute([
-    0, 0, -0.42, 0, 0.32, -0.78, 0, -0.32, -0.78,
-    0, 0, -0.42, 0, -0.32, -0.78, 0, 0.32, -0.78,
-  ], 3));
-  tail.computeVertexNormals();
-  const fin = new THREE.BufferGeometry();
-  fin.setAttribute('position', new THREE.Float32BufferAttribute([
-    0, 0.28, 0.12, 0, 0.5, -0.12, 0, 0.26, -0.22,
-    0, 0.28, 0.12, 0, 0.26, -0.22, 0, 0.5, -0.12,
-  ], 3));
-  fin.computeVertexNormals();
-  return merge([body, tail, fin]);
+const FISH_LEN = 1; // cuerpo de z = -0.5 (cola) a +0.5 (cabeza)
+
+/** Cuerpo fusiforme (sección elíptica) con UV proyectada de costado, para pintar la piel. */
+function fishBody({ height = 0.24, width = 0.36, rings = 44, seg = 28 } = {}) {
+  const pos = [], uv = [], idx = [];
+  for (let i = 0; i <= rings; i++) {
+    const t = i / rings; // 0 cola → 1 cabeza
+    const z = -0.5 + t * FISH_LEN;
+    // perfil: pedúnculo fino, lomo más alto a ~1/3 de la cabeza, hocico que cierra redondeado
+    const f = Math.pow(t, 0.8) * Math.pow(1 - t, 0.62) / 0.377;
+    const hh = height * (0.1 + 0.9 * f);
+    const ww = hh * width;
+    for (let j = 0; j <= seg; j++) {
+      const a = (j / seg) * Math.PI * 2;
+      const y = Math.sin(a) * hh - (1 - t) * 0.01;
+      const x = Math.cos(a) * ww;
+      pos.push(x, y, z);
+      uv.push(t, 0.5 + y / (height * 2));
+    }
+  }
+  for (let i = 0; i < rings; i++) for (let j = 0; j < seg; j++) {
+    const a = i * (seg + 1) + j, b = a + seg + 1;
+    idx.push(a, b, a + 1, b, b + 1, a + 1);
+  }
+  const g = new THREE.BufferGeometry();
+  g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3));
+  g.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  g.setIndex(idx);
+  g.computeVertexNormals();
+  return g;
 }
 
-function fishMaterial(color, back) {
-  const m = new THREE.MeshStandardMaterial({ color, roughness: 0.45, metalness: 0.4, side: THREE.DoubleSide });
-  const uniforms = { uTime: { value: 0 }, uBack: { value: new THREE.Color(back) } };
-  m.onBeforeCompile = (s) => {
+/** Aletas (caudal bifurcada + dorsal + anal) como planos finos con UV para las espinas. */
+function fishFins(height) {
+  const sh = (pts) => {
+    const s = new THREE.Shape();
+    s.moveTo(pts[0][0], pts[0][1]);
+    for (let i = 1; i < pts.length; i += 2) s.quadraticCurveTo(pts[i][0], pts[i][1], pts[i + 1][0], pts[i + 1][1]);
+    const g = new THREE.ShapeGeometry(s, 12);
+    g.rotateY(-Math.PI / 2); // x de la forma → z del pez
+    return g;
+  };
+  const h = height;
+  const caudal = sh([[0.03, 0], [-0.1, h * 0.55], [-0.3, h * 1.7], [-0.2, h * 0.45], [-0.17, 0], [-0.2, -h * 0.45], [-0.3, -h * 1.7], [-0.1, -h * 0.55], [0.03, 0]]);
+  caudal.translate(0, 0, -0.47);
+  const dorsal = sh([[0.08, 0], [0.02, h * 0.9], [-0.12, h * 0.75], [-0.15, h * 0.2], [-0.2, 0]]);
+  dorsal.translate(0, h * 0.82, 0.02);
+  const anal = sh([[-0.1, 0], [-0.15, -h * 0.5], [-0.26, -h * 0.4], [-0.24, -h * 0.1], [-0.27, 0]]);
+  anal.translate(0, -h * 0.72, 0.02);
+  const pect = sh([[0, 0], [-0.04, -h * 0.4], [-0.14, -h * 0.45], [-0.08, -h * 0.1], [0, 0]]);
+  pect.rotateZ(0.35);
+  const pectL = pect.clone(); pectL.translate(h * 0.26, -h * 0.3, 0.26);
+  const pectR = pect.clone(); pectR.rotateZ(-0.7); pectR.translate(-h * 0.26, -h * 0.3, 0.26);
+  const all = [caudal, dorsal, anal, pectL, pectR].map((g) => { g.deleteAttribute('uv'); return g.index ? g.toNonIndexed() : g; });
+  const m = mergeGeometries(all, false);
+  // UV de aleta: u a lo largo del pez (para las espinas), v en altura
+  const p = m.attributes.position, uv = [];
+  for (let i = 0; i < p.count; i++) uv.push(p.getZ(i) * 4, p.getY(i) * 4);
+  m.setAttribute('uv', new THREE.Float32BufferAttribute(uv, 2));
+  m.computeVertexNormals();
+  return m;
+}
+
+/** Piel pintada: contrasombreado, escamas, línea lateral, opérculo, ojo, manchas según especie. */
+function skinTexture(sp) {
+  const W = 1024, H = 384;
+  const c = document.createElement('canvas');
+  c.width = W; c.height = H;
+  const x = c.getContext('2d');
+  // contrasombreado: lomo oscuro → flanco plateado → vientre claro
+  const g = x.createLinearGradient(0, 0, 0, H);
+  g.addColorStop(0, sp.back); g.addColorStop(0.36, sp.back);
+  g.addColorStop(0.52, sp.flank); g.addColorStop(0.7, sp.flank);
+  g.addColorStop(1, sp.belly);
+  x.fillStyle = g; x.fillRect(0, 0, W, H);
+  // reflejo iridiscente suave en el flanco
+  const ir = x.createLinearGradient(0, H * 0.42, 0, H * 0.6);
+  ir.addColorStop(0, 'rgba(160,200,210,0)'); ir.addColorStop(0.5, sp.sheen); ir.addColorStop(1, 'rgba(160,200,210,0)');
+  x.fillStyle = ir; x.fillRect(0, H * 0.4, W, H * 0.22);
+  // manchas / marmolado
+  let s = sp.seed;
+  const R = () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+  for (let i = 0; i < sp.spots; i++) {
+    const px = W * (0.1 + R() * 0.75), py = H * (sp.spotBand[0] + R() * (sp.spotBand[1] - sp.spotBand[0])), rr = sp.spotSize * (0.5 + R());
+    const rg = x.createRadialGradient(px, py, 0, px, py, rr);
+    rg.addColorStop(0, sp.spot); rg.addColorStop(1, 'rgba(0,0,0,0)');
+    x.fillStyle = rg; x.beginPath(); x.arc(px, py, rr, 0, 7); x.fill();
+  }
+  // escamas: arcos en tresbolillo
+  const sc = sp.scale;
+  x.lineWidth = 1.2;
+  for (let row = 0, yy = 0; yy < H + sc; row++, yy += sc * 0.55) {
+    for (let xx = (row % 2) * sc * 0.5; xx < W * 0.82; xx += sc) {
+      x.strokeStyle = `rgba(20,30,35,${0.18 + R() * 0.12})`;
+      x.beginPath(); x.arc(xx, yy, sc * 0.55, -Math.PI * 0.35 + Math.PI / 2, Math.PI * 0.35 + Math.PI / 2, true); x.stroke();
+      x.strokeStyle = 'rgba(255,255,255,0.14)';
+      x.beginPath(); x.arc(xx + 1, yy - 1, sc * 0.5, -Math.PI * 0.3 + Math.PI / 2, Math.PI * 0.3 + Math.PI / 2, true); x.stroke();
+    }
+  }
+  // línea lateral
+  x.strokeStyle = 'rgba(30,35,40,0.35)'; x.lineWidth = 2;
+  x.beginPath(); x.moveTo(W * 0.05, H * 0.5);
+  x.bezierCurveTo(W * 0.4, H * 0.5, W * 0.6, H * 0.36, W * 0.8, H * 0.38); x.stroke();
+  // cabeza: un poco más oscura + borde del opérculo
+  const hd = x.createLinearGradient(W * 0.78, 0, W, 0);
+  hd.addColorStop(0, 'rgba(0,0,0,0)'); hd.addColorStop(1, 'rgba(10,15,20,0.25)');
+  x.fillStyle = hd; x.fillRect(W * 0.78, 0, W * 0.22, H);
+  x.strokeStyle = 'rgba(15,20,25,0.45)'; x.lineWidth = 4;
+  x.beginPath(); x.ellipse(W * 0.79, H * 0.5, W * 0.035, H * 0.3, 0, -Math.PI / 2, Math.PI / 2); x.stroke();
+  // ojo
+  const ex = W * 0.905, ey = H * 0.42, er = H * 0.065;
+  x.fillStyle = sp.iris; x.beginPath(); x.arc(ex, ey, er, 0, 7); x.fill();
+  x.fillStyle = '#05080a'; x.beginPath(); x.arc(ex, ey, er * 0.62, 0, 7); x.fill();
+  x.fillStyle = 'rgba(255,255,255,0.75)'; x.beginPath(); x.arc(ex - er * 0.25, ey - er * 0.3, er * 0.18, 0, 7); x.fill();
+  // boca
+  x.strokeStyle = 'rgba(20,20,20,0.5)'; x.lineWidth = 3;
+  x.beginPath(); x.moveTo(W * 0.995, H * 0.52); x.quadraticCurveTo(W * 0.96, H * 0.56, W * 0.94, H * 0.54); x.stroke();
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 8;
+  return t;
+}
+
+function finTexture(color) {
+  const c = document.createElement('canvas');
+  c.width = c.height = 128;
+  const x = c.getContext('2d');
+  x.fillStyle = color; x.fillRect(0, 0, 128, 128);
+  // espinas de las aletas
+  x.strokeStyle = 'rgba(255,255,255,0.35)'; x.lineWidth = 1.5;
+  for (let i = 0; i < 128; i += 6) { x.beginPath(); x.moveTo(i, 0); x.lineTo(i, 128); x.stroke(); }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Ondulación del cuerpo (más fuerte hacia la cola), con fase por pez. */
+function swim(material, uniforms, amp = 0.09) {
+  material.onBeforeCompile = (s) => {
     Object.assign(s.uniforms, uniforms);
     s.vertexShader = s.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float aPhase; uniform float uTime; varying float vBackY;')
+      .replace('#include <common>', '#include <common>\nattribute float aPhase; uniform float uTime; uniform float uSpeed;')
       .replace('#include <begin_vertex>', `#include <begin_vertex>
-        // ondulación del cuerpo: crece hacia la cola
-        float k = clamp(-position.z + 0.3, 0.0, 1.2);
-        transformed.x += sin(uTime * 9.0 + aPhase * 6.28 - position.z * 5.0) * 0.12 * k * k;
-        vBackY = position.y;`);
-    s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uBack; varying float vBackY;')
-      .replace('#include <color_fragment>', '#include <color_fragment>\n diffuseColor.rgb = mix(diffuseColor.rgb, uBack, smoothstep(-0.05, 0.25, vBackY));');
+        float k = clamp(-position.z + 0.25, 0.0, 1.3);
+        transformed.x += sin(uTime * uSpeed + aPhase * 6.2831 - position.z * 4.5) * ${amp.toFixed(3)} * k * k;`);
   };
-  return { material: m, uniforms };
+  material.customProgramCacheKey = () => `swim${amp}`;
+  return material;
 }
 
-/**
- * Cardúmenes que dan vueltas a lo largo del recorrido + algunos peces grandes sueltos.
- * Devuelve { group, update(t) }.
- */
+const SPECIES = {
+  // anchoítas / sardinas: plateadas, lomo azul verdoso
+  sardine: { back: '#2b4652', flank: '#a9b8bc', belly: '#dfe4e2', sheen: 'rgba(170,215,220,0.35)', spot: 'rgba(25,35,40,0.6)', spots: 6, spotBand: [0.4, 0.45], spotSize: 10, scale: 18, iris: '#c9c3a8', seed: 3, fin: 'rgba(170,190,195,0.45)', height: 0.15, width: 0.55 },
+  // besugo / pargo: plateado rosado apagado
+  porgy: { back: '#6d5a57', flank: '#b49c94', belly: '#ddd2cb', sheen: 'rgba(210,180,170,0.3)', spot: 'rgba(90,60,55,0.35)', spots: 30, spotBand: [0.15, 0.5], spotSize: 9, scale: 24, iris: '#d8b46a', seed: 11, fin: 'rgba(180,140,130,0.5)', height: 0.3, width: 0.36 },
+  // mero: marrón grisáceo con manchas
+  grouper: { back: '#3b3630', flank: '#6b6356', belly: '#a39a88', sheen: 'rgba(150,150,130,0.15)', spot: 'rgba(30,26,22,0.55)', spots: 70, spotBand: [0.1, 0.8], spotSize: 26, scale: 30, iris: '#8a7a50', seed: 29, fin: 'rgba(80,72,62,0.7)', height: 0.25, width: 0.55 },
+};
+
+function makeFishMesh(sp, count, uniforms, amp) {
+  const body = fishBody({ height: sp.height, width: sp.width });
+  const fins = fishFins(sp.height);
+  const geo = mergeGeometries([body.toNonIndexed(), fins], true); // grupo 0 = cuerpo, grupo 1 = aletas
+  const phase = new Float32Array(count);
+  for (let i = 0; i < count; i++) phase[i] = Math.random();
+  geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+  const bodyMat = swim(new THREE.MeshStandardMaterial({ map: skinTexture(sp), roughness: 0.42, metalness: 0.3, envMapIntensity: 1.2 }), uniforms, amp);
+  const finMat = swim(new THREE.MeshStandardMaterial({ map: finTexture(sp.fin), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.6 }), uniforms, amp);
+  const mesh = new THREE.InstancedMesh(geo, [bodyMat, finMat], count);
+  mesh.frustumCulled = false;
+  return mesh;
+}
+
+/** Cardúmenes que dan vueltas a lo largo del recorrido + meros grandes que cruzan lento. */
 export function fishSchools({ lowPower, r, groundY }) {
   const group = new THREE.Group();
-  const geo = fishGeo();
-  const kinds = [
-    { color: '#9fb3b8', back: '#2a4655', size: 0.2, count: lowPower ? 26 : 44 }, // plateados
-    { color: '#f2c14e', back: '#7a5a1c', size: 0.16, count: lowPower ? 16 : 28 }, // amarillos chicos
-    { color: '#e07a5f', back: '#6b2e22', size: 0.2, count: lowPower ? 10 : 18 },  // rojizos
-  ];
   const schools = [];
-  const centersZ = [-5, -13, -21, -29];
-  kinds.forEach((k, ki) => {
-    const { material, uniforms } = fishMaterial(k.color, k.back);
-    const mesh = new THREE.InstancedMesh(geo, material, k.count);
-    mesh.frustumCulled = false;
-    const phase = new Float32Array(k.count);
+  const defs = [
+    { sp: SPECIES.sardine, count: lowPower ? 40 : 70, size: 0.17, cz: -5, rx: 4.6, rz: 3, y: 1.35, speed: 0.16, dir: 1, tight: 0.7 },
+    { sp: SPECIES.sardine, count: lowPower ? 30 : 50, size: 0.16, cz: -19, rx: 5.5, rz: 3.5, y: 1.6, speed: 0.14, dir: -1, tight: 0.8 },
+    { sp: SPECIES.porgy, count: lowPower ? 8 : 14, size: 0.3, cz: -12, rx: 5, rz: 4, y: 0.9, speed: 0.08, dir: -1, tight: 1.6 },
+    { sp: SPECIES.porgy, count: lowPower ? 6 : 10, size: 0.32, cz: -27, rx: 4.5, rz: 3.2, y: 1.0, speed: 0.07, dir: 1, tight: 1.6 },
+  ];
+  for (const d of defs) {
+    const uniforms = { uTime: { value: 0 }, uSpeed: { value: d.sp === SPECIES.sardine ? 14 : 8 } };
+    const mesh = makeFishMesh(d.sp, d.count, uniforms, d.sp === SPECIES.sardine ? 0.08 : 0.06);
     const off = [];
-    for (let i = 0; i < k.count; i++) {
-      phase[i] = r();
-      off.push({ a: (r() - 0.5) * 0.9, h: (r() - 0.5) * 0.7, w: (r() - 0.5) * 0.9, s: k.size * (0.8 + r() * 0.4), sp: 0.9 + r() * 0.2 });
-    }
-    // cada tipo de pez nada su propio circuito
-    const cz = centersZ[ki % centersZ.length] - ki * 2;
-    schools.push({ mesh, uniforms, off, cz, rx: 4.5 + ki, rz: 3 + ki * 0.8, y: 1.1 + ki * 0.35, speed: 0.12 + ki * 0.03, dir: ki % 2 ? -1 : 1, phase: ki * 2.1 });
-    // la InstancedMesh comparte la geometría; el atributo de fase se clona por tipo
-    mesh.geometry = geo.clone();
-    mesh.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
+    for (let i = 0; i < d.count; i++) off.push({ a: (r() - 0.5) * 0.7 * d.tight, h: (r() - 0.5) * 0.5 * d.tight, w: (r() - 0.5) * 0.7 * d.tight, s: d.size * (0.85 + r() * 0.3), sp: 0.95 + r() * 0.1 });
+    schools.push({ ...d, mesh, uniforms, off });
     group.add(mesh);
-  });
+  }
 
-  // peces grandes que cruzan solos, lento
-  const big = [];
-  const { material: bigMat, uniforms: bigU } = fishMaterial('#8fa4ab', '#23343c');
-  const bigMesh = new THREE.InstancedMesh(geo.clone(), bigMat, 3);
-  bigMesh.geometry.setAttribute('aPhase', new THREE.InstancedBufferAttribute(new Float32Array([0.1, 0.5, 0.8]), 1));
-  bigMesh.frustumCulled = false;
-  for (let i = 0; i < 3; i++) big.push({ z: -6 - i * 9, y: 1.6 + i * 0.4, speed: 0.35 + i * 0.08, dir: i % 2 ? -1 : 1, t0: i * 17 });
+  // meros: grandes, lentos, cerca del fondo
+  const bigU = { uTime: { value: 0 }, uSpeed: { value: 4 } };
+  const bigMesh = makeFishMesh(SPECIES.grouper, 2, bigU, 0.05);
+  const big = [{ z: -8, y: 0.75, speed: 0.22, dir: 1, t0: 0 }, { z: -22, y: 0.85, speed: 0.18, dir: -1, t0: 40 }];
   group.add(bigMesh);
 
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), pos = new THREE.Vector3(), look = new THREE.Vector3(), sc = new THREE.Vector3();
+  const m = new THREE.Matrix4(), pos = new THREE.Vector3(), look = new THREE.Vector3(), sc = new THREE.Vector3();
   const tmp = new THREE.Object3D();
-
   return {
     group,
     update(t) {
       for (const s of schools) {
         s.uniforms.uTime.value = t;
         s.off.forEach((o, i) => {
-          const a = s.dir * t * s.speed * o.sp + s.phase + o.a;
-          const x = Math.cos(a) * (s.rx + o.w);
-          const z = s.cz + Math.sin(a) * (s.rz + o.w * 0.6);
-          const y = Math.max(groundY(x, z) + 0.35, s.y + o.h + Math.sin(t * 0.6 + i) * 0.08);
-          pos.set(x, y, z);
-          // mirar hacia adelante en el circuito
-          const a2 = a + s.dir * 0.05;
+          const a = s.dir * t * s.speed * o.sp + o.a;
+          const ex = Math.cos(a) * (s.rx + o.w), ez = s.cz + Math.sin(a) * (s.rz + o.w * 0.6);
+          const y = Math.max(groundY(ex, ez) + 0.3, s.y + o.h + Math.sin(t * 0.5 + i) * 0.05);
+          pos.set(ex, y, ez);
+          const a2 = a + s.dir * 0.04;
           look.set(Math.cos(a2) * (s.rx + o.w), y, s.cz + Math.sin(a2) * (s.rz + o.w * 0.6));
           tmp.position.copy(pos);
           tmp.lookAt(look);
-          sc.setScalar(o.s);
-          s.mesh.setMatrixAt(i, m.compose(pos, tmp.quaternion, sc));
+          s.mesh.setMatrixAt(i, m.compose(pos, tmp.quaternion, sc.setScalar(o.s)));
         });
         s.mesh.instanceMatrix.needsUpdate = true;
       }
-      bigU.uTime.value = t * 0.5;
+      bigU.uTime.value = t;
       big.forEach((b, i) => {
-        const span = 24;
+        const span = 26;
         const u = (((t + b.t0) * b.speed) % span) - span / 2;
         const x = u * b.dir;
-        pos.set(x, b.y + Math.sin(t * 0.3 + i) * 0.15, b.z + Math.sin(u * 0.2) * 0.8);
-        look.set(x + b.dir, pos.y, pos.z);
+        pos.set(x, Math.max(groundY(x, b.z) + 0.45, b.y + Math.sin(t * 0.25 + i) * 0.1), b.z + Math.sin(u * 0.15) * 0.8);
+        look.set(x + b.dir, pos.y, pos.z + Math.cos(u * 0.15) * 0.12 * b.dir);
         tmp.position.copy(pos);
         tmp.lookAt(look);
-        sc.setScalar(0.75);
-        bigMesh.setMatrixAt(i, m.compose(pos, tmp.quaternion, sc));
+        bigMesh.setMatrixAt(i, m.compose(pos, tmp.quaternion, sc.setScalar(0.95)));
       });
       bigMesh.instanceMatrix.needsUpdate = true;
     },
