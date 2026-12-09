@@ -10,7 +10,10 @@
     "instagram": "https://www.instagram.com/margen_ba/",
     "instagram_usuario": "@margen_ba",
     "reservas": "",
-    "horarios": []
+    "horarios": [],
+    "telefono": "",
+    "whatsapp": "",
+    "email": ""
   },
   "menu": [
     {
@@ -495,5 +498,53 @@
         }
       ]
     }
-  ]
+  ],
+  "sitio": {
+    "_nota": "Textos de Nosotros, FAQ y Galería. BORRADOR: revisar con los dueños. Las fotos de la galería van en public/galeria/ (jpg/webp) y aparecen solas.",
+    "nosotros": [
+      "Margen es cocina de mar en Palermo Soho. Pescados y mariscos tratados con respeto y sin vueltas, en una carta corta pensada para compartir: tiraditos, ceviche, croquetas de gambas, mejillones, trucha patagónica y la pesca del día.",
+      "La carta de vinos acompaña con medio centenar de etiquetas, casi todas argentinas: blancos, naranjos, rosados, espumantes y tintos, con algunas copas para ir probando.",
+      "Somos del mismo equipo que Bochinche, en Chacarita."
+    ],
+    "valores": [
+      [
+        "Pesca del día",
+        "Trabajamos con lo que llega fresco y la carta se mueve con eso."
+      ],
+      [
+        "Para compartir",
+        "Platos chicos y medianos para pedir varios y probar de todo."
+      ],
+      [
+        "Vinos con identidad",
+        "Más de 50 etiquetas, con foco en blancos, naranjos y espumantes que van con el mar."
+      ]
+    ],
+    "faq": [
+      [
+        "¿Dónde están?",
+        "En Av. Raúl Scalabrini Ortiz, Palermo Soho, CABA."
+      ],
+      [
+        "¿Cómo reservo?",
+        "Escribinos por Instagram a @margen_ba y te confirmamos la mesa."
+      ],
+      [
+        "¿Tienen vino por copa?",
+        "Sí: Nido del Tigre Torrontés, Costa & Pampa Pinot Noir y La Mascota Rosé, además de vermú, gin tonic y Aperol Spritz."
+      ],
+      [
+        "¿Hay opciones sin pescado?",
+        "Algunas, como el croquetón de vegetales o los ñoquis coreanos. Preguntá en el salón y te orientamos."
+      ],
+      [
+        "¿Qué pido la primera vez?",
+        "Para arrancar: croquetas de gambas y tiradito de trucha para compartir, y después la pesca del día."
+      ],
+      [
+        "¿Aceptan sin reserva?",
+        "Sí, siempre que haya lugar. Los fines de semana conviene reservar."
+      ]
+    ]
+  }
 }

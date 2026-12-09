@@ -33,14 +33,18 @@
   <span>Volver arriba</span>
 </a>
 
-<nav class="catbar" aria-label="Categorías de la carta"><div class="catbar__track">{{barra}}</div></nav>
+<header class="sitebar">
+  <nav class="sitebar__track" aria-label="Secciones"><a class="sitebar__logo" href="#inicio" aria-label="Margen, volver al inicio">{{logo}}</a>{{nav}}</nav>
+  <nav class="catbar" aria-label="Categorías de la carta"><div class="catbar__track">{{barra}}</div></nav>
+</header>
 
 <main>
   <section class="hero" id="inicio">
     <p class="hero__kicker reveal">Cocina de mar — Palermo Soho</p>
     <h1 class="hero__title reveal">{{logo}}</h1>
     <img class="hero__fish reveal" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206">
-    <nav class="hero__index reveal" aria-label="Carta">{{indice}}
+    <nav class="hero__index reveal" aria-label="Secciones">
+      <div class="hero__row">{{nav}}</div>
       <a class="hero__insta" href="{{instagram}}" target="_blank" rel="noopener" aria-label="Margen en Instagram ({{instagram_usuario}})">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"/></svg>
       </a>
@@ -58,17 +62,33 @@
 
   <section class="panel carta" id="vinos" aria-labelledby="vinos-title">
     <header class="panel__head reveal">
-      <p class="panel__num">02</p>
+      <p class="panel__num">01 · Carta de vinos</p>
       <h2 class="panel__title" id="vinos-title">Vinos</h2>
     </header>
     <div class="carta__groups">{{vinos}}</div>
     <img class="panel__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206" loading="lazy">
   </section>
 
-  <section class="panel visit" id="visitanos" aria-labelledby="visit-title">
+  <section class="panel prose" id="nosotros" aria-labelledby="nosotros-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">02</p>
+      <h2 class="panel__title" id="nosotros-title">Nosotros</h2>
+    </header>
+    <div class="reveal">{{nosotros}}</div>
+  </section>
+
+  <section class="panel" id="galeria" aria-labelledby="galeria-title">
     <header class="panel__head reveal">
       <p class="panel__num">03</p>
-      <h2 class="panel__title" id="visit-title">Visitanos</h2>
+      <h2 class="panel__title" id="galeria-title">Galería</h2>
+    </header>
+    <div class="reveal">{{galeria}}</div>
+  </section>
+
+  <section class="panel visit" id="contacto" aria-labelledby="visit-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">04</p>
+      <h2 class="panel__title" id="visit-title">Contacto</h2>
     </header>
     <div class="visit__grid reveal">
       <div class="visit__info">
@@ -77,6 +97,7 @@
           <p class="visit__text"><a href="{{mapa}}" target="_blank" rel="noopener">{{direccion}} ↗</a></p>
         </div>
         {{horarios}}
+        {{contacto_extra}}
         <div>
           <h3 class="visit__label">Seguinos</h3>
           <p class="visit__text"><a href="{{instagram}}" target="_blank" rel="noopener">{{instagram_usuario}} ↗</a></p>
@@ -85,6 +106,26 @@
       <div class="visit__map">
         <iframe src="{{mapa_embed}}" title="Mapa: Margen en Scalabrini Ortiz, Palermo Soho" loading="lazy" referrerpolicy="no-referrer-when-downgrade"></iframe>
       </div>
+    </div>
+  </section>
+
+  <section class="panel" id="faq" aria-labelledby="faq-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">05</p>
+      <h2 class="panel__title" id="faq-title">Preguntas frecuentes</h2>
+    </header>
+    <div class="faq reveal">{{faq}}</div>
+  </section>
+
+  <section class="panel" id="reservas" aria-labelledby="reservas-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">06</p>
+      <h2 class="panel__title" id="reservas-title">Reservas</h2>
+    </header>
+    <div class="reveal">
+      <p class="panel__intro">Reservá tu mesa en Margen: escribinos y te confirmamos el lugar.</p>
+      <div class="reserve__actions">{{reservar}}</div>
+      {{horarios}}
     </div>
   </section>
 </main>

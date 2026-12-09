@@ -20,8 +20,8 @@ const lenis = reducedMotion ? null : new Lenis({ lerp: 0.08, wheelMultiplier: 0.
 const goTo = (target) => {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
   if (!el) return;
-  // la barra de categorías ocupa ~60px arriba; el inicio va a 0
-  if (lenis) lenis.scrollTo(el, { offset: el.id === 'inicio' ? 0 : -72, duration: 1.4 });
+  // el espacio para la barra fija lo da scroll-margin-top en el CSS (Lenis lo respeta)
+  if (lenis) lenis.scrollTo(el, { duration: 1.4 });
   else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
 };
 document.addEventListener('click', (e) => {
@@ -78,9 +78,21 @@ document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 const track = document.querySelector('.catbar__track');
 const chips = [...document.querySelectorAll('.catbar .chip')];
 const groups = [...document.querySelectorAll('.carta__group')];
+const navChips = [...document.querySelectorAll('.sitebar__track .chip')];
+const sections = navChips.map((c) => document.querySelector(c.getAttribute('href'))).filter(Boolean);
+const carta = [document.getElementById('menu'), document.getElementById('vinos')];
 let activeId = '';
-// la categoría activa es la última cuyo título ya pasó por debajo de la barra
+let activeSec = '';
+// la sección/categoría activa es la última cuyo comienzo ya pasó por debajo de la barra
 function spy() {
+  const atEnd = innerHeight + scrollY >= document.documentElement.scrollHeight - 4;
+  const sec = atEnd ? sections.at(-1).id : sections.reduce((acc, el) => (el.getBoundingClientRect().top <= 200 ? el.id : acc), '');
+  const inCarta = carta[0].getBoundingClientRect().top <= 160 && carta[1].getBoundingClientRect().bottom > 160;
+  html.classList.toggle('in-carta', inCarta);
+  if (sec !== activeSec) {
+    activeSec = sec;
+    navChips.forEach((c) => c.classList.toggle('is-active', c.getAttribute('href') === `#${sec}` || (sec === 'vinos' && c.getAttribute('href') === '#menu')));
+  }
   let id = '';
   for (const g of groups) { if (g.getBoundingClientRect().top <= 140) id = g.id; else break; }
   if (id === activeId) return;
