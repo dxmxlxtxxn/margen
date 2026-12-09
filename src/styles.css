@@ -20,7 +20,7 @@
 @media (min-width: 768px) { :root { --gutter: 40px; --header-h: 84px; } }
 
 *, *::before, *::after { box-sizing: border-box; }
-html { -webkit-text-size-adjust: 100%; background: var(--abyss); scroll-padding-top: var(--header-h); }
+html { -webkit-text-size-adjust: 100%; background: var(--abyss); scroll-padding-top: 0; }
 html.lenis, html.lenis body { height: auto; }
 .lenis.lenis-smooth { scroll-behavior: auto !important; }
 .lenis.lenis-stopped { overflow: hidden; }
@@ -191,7 +191,7 @@ main { position: relative; z-index: 2; }
 
 /* carta */
 .carta__tabs {
-  position: sticky; top: calc(var(--header-h) - 1px); z-index: 3;
+  position: sticky; top: 0; z-index: 3;
   display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
   margin: 0 calc(-1 * clamp(22px, 5vw, 72px)) 40px; padding: 12px clamp(22px, 5vw, 72px);
   background: rgba(3, 16, 25, 0.72); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
@@ -206,7 +206,7 @@ main { position: relative; z-index: 2; }
 .carta__tab.is-active { background: var(--red); color: #fff; border-color: var(--red); }
 .carta__groups { display: grid; gap: clamp(40px, 6vw, 72px); }
 
-.carta__group { scroll-margin-top: calc(var(--header-h) + 80px); }
+.carta__group { scroll-margin-top: 90px; }
 .carta__group-title { font-family: var(--font-display); font-size: clamp(30px, 4vw, 44px); text-transform: uppercase; line-height: 1; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 2px solid var(--ink); }
 .carta__list { list-style: none; margin: 0; padding: 0; }
 .dish { padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -259,3 +259,17 @@ main { position: relative; z-index: 2; }
 .site-header__logo { --logo-stroke: 26; }
 .site-header__logo:hover { color: inherit; }
 .site-header__logo:hover .logo-svg path { fill: var(--ink); stroke: var(--red); }
+
+/* botón flotante «Volver arriba» (reemplaza la barra de menú) */
+.to-top {
+  position: fixed; z-index: 30; right: var(--gutter); bottom: calc(22px + env(safe-area-inset-bottom));
+  display: inline-flex; align-items: center; gap: 10px; padding: 12px 20px 12px 14px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase; color: var(--ink);
+  background: rgba(3, 16, 25, 0.72); border: 1px solid rgba(239, 232, 224, 0.4);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  opacity: 0; transform: translateY(16px); pointer-events: none; transition: opacity 0.4s, transform 0.4s, background 0.3s, border-color 0.3s;
+}
+.to-top svg { flex: none; width: 30px; height: 30px; padding: 6px; border-radius: 50%; background: var(--red); }
+.scrolled .to-top { opacity: 1; transform: none; pointer-events: auto; }
+.to-top:hover { background: var(--red); border-color: var(--red); }
+@media (max-width: 520px) { .to-top span { display: none; } .to-top { padding: 8px; } }

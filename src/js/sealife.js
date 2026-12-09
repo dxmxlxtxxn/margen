@@ -47,50 +47,142 @@ function fbm3(x, y, z, oct = 4) {
 const SILT = new THREE.Color('#a9a58f');
 
 /** Sedimento: las caras que miran hacia arriba se cubren de un polvo arena. */
-export function silted(material, amount = 0.55) {
+/** Tiempo compartido para la luz cáustica (lo avanza la escena). */
+export const CAUSTIC_T = { value: 0 };
+
+const CAUSTIC_GLSL = `
+  float causticAt(vec2 p, float t) {
+    p = mod(p, 6.28318) - 250.0;
+    vec2 i = p; float c = 1.0; float inten = 0.005;
+    for (int n = 0; n < 4; n++) {
+      float tt = t * (1.0 - (3.5 / float(n + 1)));
+      i = p + vec2(cos(tt - i.x) + sin(tt + i.y), sin(tt - i.y) + cos(tt + i.x));
+      c += 1.0 / length(vec2(p.x / (sin(i.x + tt) / inten), p.y / (cos(i.y + tt) / inten)));
+    }
+    c /= 4.0;
+    c = 1.17 - pow(c, 1.4);
+    return pow(abs(c), 8.0);
+  }`;
+
+/** Sedimento sobre las caras que miran hacia arriba + luz cáustica que baila (la superficie del mar). */
+export function silted(material, amount = 0.55, caustic = 1) {
   material.onBeforeCompile = (s) => {
     s.uniforms.uSilt = { value: SILT };
     s.uniforms.uSiltAmt = { value: amount };
+    s.uniforms.uCausT = CAUSTIC_T;
+    s.uniforms.uCaus = { value: caustic };
+    s.vertexShader = s.vertexShader
+      .replace('#include <common>', '#include <common>\nvarying vec3 vCausW;')
+      .replace('#include <project_vertex>', `#include <project_vertex>
+        vec4 cWp = vec4(transformed, 1.0);
+        #ifdef USE_INSTANCING
+          cWp = instanceMatrix * cWp;
+        #endif
+        vCausW = (modelMatrix * cWp).xyz;`);
     s.fragmentShader = s.fragmentShader
-      .replace('#include <common>', '#include <common>\nuniform vec3 uSilt; uniform float uSiltAmt;')
+      .replace('#include <common>', '#include <common>\nuniform vec3 uSilt; uniform float uSiltAmt; uniform float uCausT; uniform float uCaus; varying vec3 vCausW;' + CAUSTIC_GLSL)
       .replace('#include <normal_fragment_maps>', `#include <normal_fragment_maps>
         vec3 upV = normalize((viewMatrix * vec4(0.0, 1.0, 0.0, 0.0)).xyz);
-        float silt = smoothstep(0.35, 0.95, dot(normal, upV)) * uSiltAmt;
-        diffuseColor.rgb = mix(diffuseColor.rgb, uSilt, silt);`);
+        float upF = dot(normal, upV);
+        float silt = smoothstep(0.35, 0.95, upF) * uSiltAmt;
+        diffuseColor.rgb = mix(diffuseColor.rgb, uSilt, silt);
+        float cz = causticAt(vCausW.xz * 0.9, uCausT) * 0.6 + causticAt(vCausW.xz * 1.7 + 3.0, uCausT * 1.3) * 0.4;
+        diffuseColor.rgb *= 1.0 + min(cz, 1.6) * uCaus * smoothstep(-0.1, 0.8, upF) * 0.85;`);
   };
-  material.customProgramCacheKey = () => 'silted';
+  material.customProgramCacheKey = () => 'silted-caustic';
   return material;
 }
 
 /* ---------- botella con mensaje ---------- */
 
+/** Mugre del vidrio: esmerilado, manchas de óxido/algas y costras (canvas). */
+function grimeTexture() {
+  const W = 512, H = 256;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  g.fillStyle = '#b9c7b6'; g.fillRect(0, 0, W, H);
+  for (let i = 0; i < 2600; i++) {
+    const v = 150 + Math.random() * 90;
+    g.fillStyle = `rgba(${v},${v + 8},${v - 6},${0.05 + Math.random() * 0.12})`;
+    g.fillRect(Math.random() * W, Math.random() * H, 1 + Math.random() * 3, 1 + Math.random() * 3);
+  }
+  // película de algas y sedimento (más en la parte de abajo de la botella acostada)
+  for (let i = 0; i < 260; i++) {
+    const x = Math.random() * W, y = Math.random() * H;
+    const r = 3 + Math.random() * 22;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = Math.random() > 0.45 ? '86,92,48' : Math.random() > 0.5 ? '120,96,60' : '60,66,52';
+    gr.addColorStop(0, `rgba(${col},${0.25 + Math.random() * 0.35})`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
+  }
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.wrapS = t.wrapT = THREE.RepeatWrapping;
+  return t;
+}
+
+/** Percebes / costras: conitos instanciados sobre una superficie. */
+function barnacles(points, size = 0.02, color = '#bdb7a6') {
+  const geo = new THREE.ConeGeometry(1, 1.1, 9, 1, true);
+  geo.translate(0, 0.45, 0);
+  const mat = silted(new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }), 0.3, 0.6);
+  const mesh = new THREE.InstancedMesh(geo, mat, points.length);
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion();
+  points.forEach(({ p, n }, i) => {
+    q.setFromUnitVectors(UP, n);
+    const k = size * (0.4 + Math.random() * 0.9);
+    m.compose(p, q, V(k, k * (0.5 + Math.random() * 0.6), k));
+    mesh.setMatrixAt(i, m);
+  });
+  return mesh;
+}
+
+/** Puntos al azar sobre una geometría (con su normal), del lado que mira a `side`. */
+function surfacePoints(geo, count, side = null) {
+  const pos = geo.attributes.position, nor = geo.attributes.normal, out = [];
+  let guard = 0;
+  while (out.length < count && guard++ < count * 40) {
+    const i = Math.floor(Math.random() * pos.count);
+    const n = V(nor.getX(i), nor.getY(i), nor.getZ(i)).normalize();
+    if (side && n.dot(side) < 0.1) continue;
+    out.push({ p: V(pos.getX(i), pos.getY(i), pos.getZ(i)), n });
+  }
+  return out;
+}
+
 export function messageBottle() {
   const g = new THREE.Group();
-  const prof = [[0, 0], [0.075, 0], [0.082, 0.01], [0.082, 0.21], [0.07, 0.25], [0.032, 0.3], [0.026, 0.38], [0.03, 0.39], [0.03, 0.4], [0, 0.4]]
+  const prof = [[0, 0], [0.075, 0], [0.082, 0.01], [0.082, 0.21], [0.07, 0.25], [0.032, 0.3], [0.026, 0.38], [0.031, 0.385], [0.031, 0.4], [0, 0.4]]
     .map(([x, y]) => new THREE.Vector2(x, y));
-  const glass = new THREE.Mesh(
-    new THREE.LatheGeometry(prof, 48),
-    new THREE.MeshStandardMaterial({
-      color: '#6f9c86', roughness: 0.06, metalness: 0.1, transparent: true, opacity: 0.36,
-      side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.6,
-    }),
-  );
+  const glassGeo = new THREE.LatheGeometry(prof, 48);
+  const grime = grimeTexture();
+  // vidrio verde gastado: esmerilado por la arena, con mugre y algas pegadas
+  const glass = new THREE.Mesh(glassGeo, new THREE.MeshStandardMaterial({
+    color: '#6f9478', map: grime, roughness: 0.42, roughnessMap: grime, metalness: 0.05,
+    transparent: true, opacity: 0.62, side: THREE.DoubleSide, depthWrite: false, envMapIntensity: 1.1,
+  }));
   glass.renderOrder = 2;
-  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.19, 32), new THREE.MeshStandardMaterial({ color: '#e4d6b4', roughness: 0.9, emissive: '#2a2216', emissiveIntensity: 0.25 }));
+  // arena que entró y quedó adentro, del lado de abajo
+  const sand = new THREE.Mesh(new THREE.CylinderGeometry(0.07, 0.07, 0.2, 24, 1, false, Math.PI * 0.62, Math.PI * 0.76),
+    new THREE.MeshStandardMaterial({ color: '#8f8a72', roughness: 1 }));
+  sand.position.y = 0.11;
+  const paper = new THREE.Mesh(new THREE.CylinderGeometry(0.03, 0.03, 0.19, 32), new THREE.MeshStandardMaterial({ color: '#c9b48a', roughness: 0.95, emissive: '#1c160c', emissiveIntensity: 0.25 }));
   paper.position.y = 0.13;
   paper.rotation.z = 0.08;
-  const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.19, 24, 1, true, 0, 1.2), new THREE.MeshStandardMaterial({ color: '#cdb991', roughness: 0.9, side: THREE.DoubleSide }));
+  const edge = new THREE.Mesh(new THREE.CylinderGeometry(0.031, 0.031, 0.19, 24, 1, true, 0, 1.2), new THREE.MeshStandardMaterial({ color: '#b39d74', roughness: 0.95, side: THREE.DoubleSide }));
   edge.position.copy(paper.position);
   edge.rotation.copy(paper.rotation);
-  const string = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.004, 8, 32), new THREE.MeshStandardMaterial({ color: '#7d2a22', roughness: 0.7 }));
+  const string = new THREE.Mesh(new THREE.TorusGeometry(0.032, 0.004, 8, 32), new THREE.MeshStandardMaterial({ color: '#5e2a22', roughness: 0.8 }));
   string.position.y = 0.13;
   string.rotation.x = Math.PI / 2;
-  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.028, 0.024, 0.05, 24), new THREE.MeshStandardMaterial({ color: '#8a6a48', roughness: 1 }));
+  const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.025, 0.05, 24), new THREE.MeshStandardMaterial({ color: '#5f4a36', roughness: 1 }));
   cork.position.y = 0.395;
-  g.add(paper, edge, string, cork, glass);
+  // percebes del lado de arriba (la botella está acostada: arriba = +x local)
+  const crust = barnacles(surfacePoints(glassGeo, 26, V(1, 0, 0)).filter(({ p }) => p.y < 0.28), 0.011);
+  g.add(sand, paper, edge, string, cork, crust, glass);
   const holder = new THREE.Group();
   g.rotation.z = Math.PI / 2;
-  g.position.set(0.2, 0.08, 0);
+  g.position.set(0.2, 0.06, 0);
   holder.add(g);
   holder.scale.setScalar(2.2);
   return holder;
@@ -98,55 +190,105 @@ export function messageBottle() {
 
 /* ---------- ancla con cadena ---------- */
 
-export function anchorWithChain(rustMap) {
-  const iron = silted(new THREE.MeshStandardMaterial({ map: rustMap, color: '#9c8270', roughness: 0.9, metalness: 0.3 }), 0.45);
-  const parts = [];
-  const shank = new THREE.CylinderGeometry(0.06, 0.07, 1.6, 24);
-  shank.translate(0, 0.8, 0);
-  parts.push(shank);
-  const stock = new THREE.CylinderGeometry(0.045, 0.045, 1.1, 20);
-  stock.rotateX(Math.PI / 2);
-  stock.translate(0, 1.38, 0);
-  parts.push(stock);
-  const ring = new THREE.TorusGeometry(0.13, 0.03, 14, 36);
-  ring.translate(0, 1.72, 0);
-  parts.push(ring);
-  const arms = new THREE.TorusGeometry(0.62, 0.06, 16, 48, Math.PI);
-  arms.rotateZ(Math.PI);
-  arms.translate(0, 0.62, 0);
-  parts.push(arms);
-  for (const sx of [-1, 1]) {
-    const fluke = new THREE.SphereGeometry(0.16, 20, 14);
-    fluke.scale(1, 1.3, 0.3);
-    fluke.translate(sx * 0.62, 0.78, 0);
-    parts.push(fluke);
+/** Tubo con radio que se afina a lo largo de la curva. */
+function taperTube(curve, r0, r1, tubular = 40, radial = 14) {
+  const geo = new THREE.TubeGeometry(curve, tubular, 1, radial, false);
+  const p = geo.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const seg = Math.floor(i / (radial + 1));
+    const t = seg / tubular;
+    const c = curve.getPointAt(Math.min(1, t));
+    const r = r0 + (r1 - r0) * t;
+    p.setXYZ(i, c.x + (p.getX(i) - c.x) * r, c.y + (p.getY(i) - c.y) * r, c.z + (p.getZ(i) - c.z) * r);
   }
-  parts.push(new THREE.SphereGeometry(0.1, 20, 14));
-  const anchor = new THREE.Mesh(merge(parts), iron);
-  anchor.rotation.set(-Math.PI / 2 + 0.12, 0, 0.35);
-  anchor.position.y = 0.06;
+  geo.computeVertexNormals();
+  return geo;
+}
+
+/** Ancla almirantazgo grande de hierro forjado, oxidada y con percebes, con su cadena. */
+export function anchorWithChain(iron) {
+  const parts = [];
+  // caña: hierro forjado que se afina hacia arriba
+  const shank = new THREE.CylinderGeometry(0.075, 0.115, 2.25, 14, 6);
+  shank.translate(0, 1.12, 0);
+  parts.push(shank);
+  // cruz (corona)
+  const crown = new THREE.SphereGeometry(0.15, 20, 14);
+  crown.scale(1.25, 1, 0.9);
+  parts.push(crown);
+  for (const sx of [-1, 1]) {
+    // brazo curvo, grueso en la cruz y fino hacia la uña
+    const arm = new THREE.CatmullRomCurve3([V(0, 0.02, 0), V(sx * 0.38, 0.03, 0), V(sx * 0.72, 0.22, 0), V(sx * 0.9, 0.55, 0), V(sx * 0.95, 0.82, 0)]);
+    parts.push(taperTube(arm, 0.11, 0.05));
+    // uña (pala): placa con forma de punta de lanza, perpendicular al plano de los brazos
+    const sh = new THREE.Shape();
+    sh.moveTo(0, -0.22); sh.quadraticCurveTo(0.2, -0.12, 0.17, 0.12); sh.lineTo(0, 0.34); sh.lineTo(-0.17, 0.12); sh.quadraticCurveTo(-0.2, -0.12, 0, -0.22);
+    const palm = new THREE.ExtrudeGeometry(sh, { depth: 0.035, bevelEnabled: true, bevelThickness: 0.015, bevelSize: 0.015, bevelSegments: 2, curveSegments: 10 });
+    palm.translate(0, 0, -0.0175);
+    // la pala mira hacia adentro (hacia la caña), plana contra el brazo
+    const tan = arm.getTangentAt(0.86).normalize();
+    const inward = V(-sx, 0, 0).sub(tan.clone().multiplyScalar(-sx * tan.x)).normalize();
+    const zAx = V(0, 0, 1);
+    const xAx = zAx.clone().cross(tan).normalize();
+    const basis = new THREE.Matrix4().makeBasis(zAx, tan, xAx);
+    palm.applyMatrix4(basis);
+    const at = arm.getPointAt(0.8).add(inward.multiplyScalar(0.05));
+    palm.translate(at.x, at.y, at.z);
+    parts.push(palm);
+    // pico de la uña
+    const bill = new THREE.ConeGeometry(0.05, 0.16, 12);
+    const tip = arm.getPointAt(1), tTip = arm.getTangentAt(1);
+    bill.applyQuaternion(new THREE.Quaternion().setFromUnitVectors(UP, tTip));
+    bill.translate(tip.x + tTip.x * 0.06, tip.y + tTip.y * 0.06, tip.z);
+    parts.push(bill);
+  }
+  // cepo: barra de hierro perpendicular a los brazos, con bochas en las puntas
+  const stock = new THREE.CylinderGeometry(0.05, 0.05, 2.1, 14);
+  stock.rotateX(Math.PI / 2);
+  stock.translate(0, 2.0, 0);
+  parts.push(stock);
+  for (const sz of [-1, 1]) {
+    const ball = new THREE.SphereGeometry(0.085, 16, 12);
+    ball.translate(0, 2.0, sz * 1.05);
+    parts.push(ball);
+  }
+  const collar = new THREE.CylinderGeometry(0.11, 0.11, 0.12, 14);
+  collar.translate(0, 2.0, 0);
+  parts.push(collar);
+  // arganeo (argolla)
+  const ring = new THREE.TorusGeometry(0.2, 0.04, 14, 40);
+  ring.translate(0, 2.42, 0);
+  parts.push(ring);
+
+  const geo = merge(parts);
+  const anchor = new THREE.Mesh(geo, iron);
+  // acostada: un brazo clavado en la arena, el otro apuntando arriba, cepo apoyado
+  anchor.rotation.set(-Math.PI / 2 + 0.1, 0, 0.95);
+  anchor.position.y = 0.18;
+  const crust = barnacles(surfacePoints(geo, 90), 0.03, '#7f7b6e');
+  crust.rotation.copy(anchor.rotation);
+  crust.position.copy(anchor.position);
 
   const g = new THREE.Group();
-  g.add(anchor);
-  const linkGeo = new THREE.TorusGeometry(0.09, 0.022, 10, 24);
+  g.add(anchor, crust);
+  const linkGeo = new THREE.TorusGeometry(0.13, 0.032, 10, 24);
   linkGeo.scale(1.5, 1, 1);
-  const links = 26;
+  const links = 30;
   const chain = new THREE.InstancedMesh(linkGeo, iron, links);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  // la cadena sale del arganeo, en la dirección de la caña
+  // la cadena sale del arganeo y se aleja serpenteando por la arena
   anchor.updateMatrix();
-  const ringP = V(0, 1.72, 0).applyMatrix4(anchor.matrix);
+  const ringP = V(0, 2.42, 0).applyMatrix4(anchor.matrix);
   const crownP = V(0, 0, 0).applyMatrix4(anchor.matrix);
   let x = ringP.x, z = ringP.z, a = Math.atan2(ringP.z - crownP.z, ringP.x - crownP.x);
   for (let i = 0; i < links; i++) {
-    a += Math.sin(i * 0.5) * 0.18;
-    if (i > 0) { x += Math.cos(a) * 0.2; z += Math.sin(a) * 0.2; }
+    a += Math.sin(i * 0.45) * 0.16;
+    if (i > 0) { x += Math.cos(a) * 0.29; z += Math.sin(a) * 0.29; }
     q.setFromEuler(e.set(i % 2 ? Math.PI / 2 : 0.1, -a, 0, 'YXZ'));
-    m.compose(V(x, 0.05 + Math.max(0, 3 - i) * 0.03, z), q, V(1, 1, 1));
+    m.compose(V(x, Math.max(0.03, ringP.y - i * 0.06), z), q, V(1, 1, 1));
     chain.setMatrixAt(i, m);
   }
   g.add(chain);
-  g.scale.setScalar(1.3);
   return g;
 }
 
@@ -466,14 +608,14 @@ const SPECIES = {
   grouper: { back: '#3b3630', flank: '#6b6356', belly: '#a39a88', sheen: 'rgba(150,150,130,0.15)', spot: 'rgba(30,26,22,0.55)', spots: 70, spotBand: [0.1, 0.8], spotSize: 26, scale: 30, iris: '#8a7a50', seed: 29, fin: 'rgba(80,72,62,0.7)', height: 0.25, width: 0.55 },
 };
 
-function makeFishMesh(sp, count, uniforms, amp) {
+function makeFishMesh(sp, count, uniforms, amp, skin = null) {
   const body = fishBody({ height: sp.height, width: sp.width });
   const fins = fishFins(sp.height);
   const geo = mergeGeometries([body.toNonIndexed(), fins], true); // grupo 0 = cuerpo, grupo 1 = aletas
   const phase = new Float32Array(count);
   for (let i = 0; i < count; i++) phase[i] = Math.random();
   geo.setAttribute('aPhase', new THREE.InstancedBufferAttribute(phase, 1));
-  const bodyMat = swim(new THREE.MeshStandardMaterial({ map: skinTexture(sp), roughness: 0.42, metalness: 0.3, envMapIntensity: 1.2 }), uniforms, amp);
+  const bodyMat = swim(new THREE.MeshStandardMaterial({ map: skin || skinTexture(sp), roughness: skin ? 0.32 : 0.42, metalness: skin ? 0.45 : 0.3, envMapIntensity: skin ? 1.6 : 1.2 }), uniforms, amp);
   const finMat = swim(new THREE.MeshStandardMaterial({ map: finTexture(sp.fin), transparent: true, side: THREE.DoubleSide, depthWrite: false, roughness: 0.6 }), uniforms, amp);
   const mesh = new THREE.InstancedMesh(geo, [bodyMat, finMat], count);
   mesh.frustumCulled = false;
@@ -481,20 +623,20 @@ function makeFishMesh(sp, count, uniforms, amp) {
 }
 
 /** Cardúmenes que dan vueltas a lo largo del recorrido + meros grandes que cruzan lento. */
-export function fishSchools({ lowPower, r, groundY, noBig = false }) {
+export function fishSchools({ lowPower, r, groundY, noBig = false, sardineSkin = null }) {
   // con modelos reales, los peces medianos y grandes son escaneos: acá quedan solo los cardúmenes de sardinas
   const group = new THREE.Group();
   const schools = [];
   const defs = [
-    { sp: SPECIES.sardine, count: lowPower ? 40 : 70, size: 0.17, cz: -5, rx: 4.6, rz: 3, y: 1.35, speed: 0.16, dir: 1, tight: 0.7 },
-    { sp: SPECIES.sardine, count: lowPower ? 30 : 50, size: 0.16, cz: -19, rx: 5.5, rz: 3.5, y: 1.6, speed: 0.14, dir: -1, tight: 0.8 },
+    { sp: SPECIES.sardine, count: lowPower ? 60 : 110, size: 0.17, cz: -5, rx: 4.6, rz: 3, y: 1.35, speed: 0.16, dir: 1, tight: 0.7 },
+    { sp: SPECIES.sardine, count: lowPower ? 45 : 80, size: 0.16, cz: -19, rx: 5.5, rz: 3.5, y: 1.6, speed: 0.14, dir: -1, tight: 0.8 },
     { sp: SPECIES.porgy, count: lowPower ? 8 : 14, size: 0.3, cz: -12, rx: 5, rz: 4, y: 0.9, speed: 0.08, dir: -1, tight: 1.6 },
     { sp: SPECIES.porgy, count: lowPower ? 6 : 10, size: 0.32, cz: -27, rx: 4.5, rz: 3.2, y: 1.0, speed: 0.07, dir: 1, tight: 1.6 },
   ];
   for (const d of defs) {
     if (noBig && d.sp !== SPECIES.sardine) continue;
     const uniforms = { uTime: { value: 0 }, uSpeed: { value: d.sp === SPECIES.sardine ? 14 : 8 } };
-    const mesh = makeFishMesh(d.sp, d.count, uniforms, d.sp === SPECIES.sardine ? 0.08 : 0.06);
+    const mesh = makeFishMesh(d.sp, d.count, uniforms, d.sp === SPECIES.sardine ? 0.08 : 0.06, d.sp === SPECIES.sardine ? sardineSkin : null);
     const off = [];
     for (let i = 0; i < d.count; i++) off.push({ a: (r() - 0.5) * 0.7 * d.tight, h: (r() - 0.5) * 0.5 * d.tight, w: (r() - 0.5) * 0.7 * d.tight, s: d.size * (0.85 + r() * 0.3), sp: 0.95 + r() * 0.1 });
     schools.push({ ...d, mesh, uniforms, off });

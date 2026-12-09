@@ -4,7 +4,7 @@
 import * as THREE from 'three';
 import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
 import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
-import { messageBottle, anchorWithChain, starfishField, coralCluster, fishSchools, seaweedField, silted } from './sealife.js';
+import { messageBottle, anchorWithChain, coralCluster, fishSchools, seaweedField, silted, CAUSTIC_T } from './sealife.js';
 
 // ?fondo=v1 → la versión anterior, 100 % procedural (para comparar).
 const REAL = new URLSearchParams(location.search).get('fondo') !== 'v1';
@@ -110,6 +110,8 @@ export function createDeepSea({ lowPower = false } = {}) {
   renderer.outputColorSpace = THREE.SRGBColorSpace;
   renderer.toneMapping = THREE.ACESFilmicToneMapping;
   renderer.toneMappingExposure = 1.0;
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = THREE.PCFSoftShadowMap;
   renderer.domElement.className = 'gl-canvas';
   renderer.domElement.setAttribute('aria-hidden', 'true');
   document.body.prepend(renderer.domElement);
@@ -144,6 +146,17 @@ export function createDeepSea({ lowPower = false } = {}) {
   rov2.position.set(-0.35, 0.3, 0);
   rov2.target.position.set(-1.2, -1.2, -8);
   camera.add(rov2, rov2.target);
+  rov.intensity = 15; rov2.intensity = 7;
+  // luz que baja de la superficie, adelante de la cámara: proyecta las sombras de todo sobre la arena
+  const sun = new THREE.SpotLight('#cfe6f0', 20, 34, 0.62, 0.55, 1.0);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(lowPower ? 1024 : 2048, lowPower ? 1024 : 2048);
+  sun.shadow.bias = -0.0004;
+  sun.shadow.normalBias = 0.02;
+  sun.shadow.radius = 4;
+  sun.shadow.camera.near = 2;
+  sun.shadow.camera.far = 30;
+  scene.add(sun, sun.target);
 
   /* lecho de arena */
   const SIZE = 90;
@@ -153,10 +166,13 @@ export function createDeepSea({ lowPower = false } = {}) {
 
   // protagonistas sobre el camino de la cámara + corales a los costados, hacia el fondo
   // en la portada: botella y ancla bien cerca, abajo del pescado del logo (al pie de la pantalla)
-  const BOTTLE = [0.3, 1.5];
-  const ANCHOR = [-0.3, 0.85];
+  // en celular (pantalla vertical) se juntan hacia el centro para que entren los dos
+  const PORTRAIT = window.innerHeight > window.innerWidth;
+  const BOTTLE = PORTRAIT ? [0.5, 0.6] : [0.75, 1.05];
+  const ANCHOR = PORTRAIT ? [-0.35, -0.6] : [-0.95, -0.15];
   const layout = [BOTTLE, ANCHOR];
-  const corals = [];
+  // en la portada: corales a los costados de la botella y el ancla
+  const corals = [[-2.5, 1.45], [1.95, 1.75], [2.5, -0.2], [-3.3, -0.9], [1.6, -2.3], [-2.0, -2.7]];
   for (let z = 1; z > -38; z -= 1.6 + rnd() * 1.6) {
     const side = rnd() > 0.5 ? 1 : -1;
     corals.push([side * (2 + rnd() * 3.5), z]);
@@ -194,22 +210,32 @@ export function createDeepSea({ lowPower = false } = {}) {
     ? new THREE.MeshStandardMaterial({ ...pbr('coast_sand_01', 26), color: '#e4eee6', roughness: 1, normalScale: new THREE.Vector2(1.4, 1.4) })
     : new THREE.MeshStandardMaterial({ color: '#9fb3a5', roughness: 1, bumpMap: bump, bumpScale: 1.2 });
   const rockMat = REAL ? silted(new THREE.MeshStandardMaterial({ ...pbr('dark_rock', 1.5), color: '#9aa49c', roughness: 1, normalScale: new THREE.Vector2(1.6, 1.6) }), 0.6) : null;
+  silted(floorMat, 0, 1.0); // solo luz cáustica
   const floor = new THREE.Mesh(floorGeo, floorMat);
+  floor.receiveShadow = true;
   floor.position.z = -SIZE / 2 + 12;
   scene.add(floor);
   const floorZ = floor.position.z;
   const groundY = (x, z) => heightAt(x, z - floorZ);
 
+  // todo lo sólido proyecta y recibe sombra (menos la nieve marina)
+  const shade = (root) => root.traverse((o) => {
+    if ((o.isMesh || o.isInstancedMesh) && o !== floor) { o.castShadow = true; o.receiveShadow = true; }
+  });
+
   /* botella con mensaje y ancla */
   const bottle = messageBottle();
   bottle.position.set(BOTTLE[0], groundY(...BOTTLE) + 0.02, BOTTLE[1]);
   bottle.rotation.set(0, 0.35, 0.06);
-  bottle.scale.setScalar(1.25);
+  bottle.scale.setScalar(1.6);
   scene.add(bottle);
-  const anchor = anchorWithChain(rustTexture('#7a3f1f'));
-  anchor.position.set(ANCHOR[0], groundY(...ANCHOR) - 0.05, ANCHOR[1]);
-  anchor.rotation.y = 2.35;
-  anchor.scale.setScalar(0.42);
+  const iron = REAL
+    ? silted(new THREE.MeshStandardMaterial({ ...pbr('rusty_metal_02', 7), color: '#b49a86', metalness: 0.25, roughness: 1, normalScale: new THREE.Vector2(2.4, 2.4) }), 0.4)
+    : silted(new THREE.MeshStandardMaterial({ map: rustTexture('#7a3f1f'), color: '#9c8270', roughness: 0.9, metalness: 0.3 }), 0.45);
+  const anchor = anchorWithChain(iron);
+  anchor.position.set(ANCHOR[0], groundY(...ANCHOR) - 0.1, ANCHOR[1]);
+  anchor.rotation.y = 1.85;
+  anchor.scale.setScalar(0.62);
   scene.add(anchor);
 
   /* corales sobre rocas */
@@ -234,7 +260,8 @@ export function createDeepSea({ lowPower = false } = {}) {
       const x = (rnd() > 0.5 ? 1 : -1) * (1.6 + rnd() * 4), z = 1.5 - rnd() * 36;
       weedSpots.push({ x, z });
     }
-    weedSpots.push({ x: -2.3, z: 0.6 }, { x: 2.0, z: 1.2 }); // dos matas en la portada
+    // matas en la portada, junto a la botella, el ancla y los corales
+    weedSpots.push({ x: -2.0, z: 1.1 }, { x: 1.9, z: 1.5 }, { x: 1.3, z: 0.3 }, { x: -1.6, z: -0.6 }, { x: 2.4, z: 0.1 }, { x: -2.8, z: 0.9 }, { x: 0.9, z: -1.0 }, { x: -0.7, z: -1.6 }, { x: 3.0, z: 1.4 });
     weedSpots.forEach((w) => (w.y = groundY(w.x, w.z)));
   }
   const weeds = REAL ? seaweedField(weedSpots, rnd, lowPower) : null;
@@ -272,6 +299,7 @@ export function createDeepSea({ lowPower = false } = {}) {
           { o: hold(porcupine.clone(), -Math.PI / 2), s: 0.42, z: -16, y: 1.2, speed: 0.21, dir: 1, t0: 33 },
         );
         swimmers.forEach((w) => { w.o.scale.setScalar(w.s); scene.add(w.o); });
+        shade(scene);
         const coralsReal = [madrepora, pocillopora, turbinaria, madracis];
         // sobre cada roca: 1 a 3 corales reales
         clusters.forEach((c, i) => {
@@ -288,7 +316,7 @@ export function createDeepSea({ lowPower = false } = {}) {
             const a = r2() * 6.28, d = r2() * c.userData.radius * 0.45;
             m.position.set(Math.cos(a) * d, c.userData.top * 0.85, Math.sin(a) * d);
             m.rotation.set((r2() - 0.5) * 0.3, r2() * 6.28, (r2() - 0.5) * 0.3);
-            m.scale.setScalar(1.1 + r2() * 0.9);
+            m.scale.setScalar(0.6 + r2() * 0.55);
             c.add(m);
           }
         });
@@ -317,13 +345,16 @@ export function createDeepSea({ lowPower = false } = {}) {
   }
 
   /* estrellas de mar desparramadas (más cerca del camino) */
-  scene.add(starfishField(lowPower ? 12 : 18, () => {
-    const x = (rnd() - 0.5) * 9, z = 1.8 - rnd() * 38;
-    return { x, y: groundY(x, z), z, r: rnd };
-  }, bump));
+  // (sin estrellas de mar)
 
   /* peces */
-  const fish = fishSchools({ lowPower, r: rnd, groundY, noBig: REAL });
+  let sardineSkin = null;
+  if (REAL) {
+    sardineSkin = new THREE.TextureLoader().load('/textures/sardine_skin.webp');
+    sardineSkin.colorSpace = THREE.SRGBColorSpace;
+    sardineSkin.anisotropy = 4;
+  }
+  const fish = fishSchools({ lowPower, r: rnd, groundY, noBig: REAL, sardineSkin });
   scene.add(fish.group);
 
   // sedimento fino y piedras chicas desparramadas
@@ -341,6 +372,7 @@ export function createDeepSea({ lowPower = false } = {}) {
   scene.add(pebbles);
 
   /* nieve marina: partículas en suspensión, más brillantes cerca de la luz */
+  shade(scene);
   const SNOW = lowPower ? 1400 : 3200;
   const snowGeo = new THREE.BufferGeometry();
   const seeds = new Float32Array(SNOW * 4);
@@ -456,6 +488,9 @@ export function createDeepSea({ lowPower = false } = {}) {
       const x = Math.sin(t * 0.11) * 0.3 + Math.sin(progress * 4) * 0.35;
       const y = 1.15 + Math.sin(t * 0.37) * 0.07 + Math.sin(t * 0.13) * 0.05;
       camera.position.set(x, groundY(x, z - 2) + y, z);
+      const gz = groundY(x, z - 6);
+      sun.position.set(x + 1.4, gz + 8, z - 8.5);
+      sun.target.position.set(x, gz, z - 3.2);
       camera.rotation.set(
         -0.13 - look.y * 0.08 + Math.sin(t * 0.29) * 0.012,
         -look.x * 0.18 + Math.sin(t * 0.07) * 0.05,
@@ -465,6 +500,7 @@ export function createDeepSea({ lowPower = false } = {}) {
       // la luz titila un poco, como una lámpara real bajo el agua
       rov.intensity = 22 * (0.94 + Math.sin(t * 13.0) * 0.02 + Math.sin(t * 2.1) * 0.04);
       fish.update(t);
+      CAUSTIC_T.value = t * 0.55;
       weeds?.update(t);
       swimmers.forEach((w, i) => {
         const span = 24, u = (((t + w.t0) * w.speed) % span) - span / 2, x = u * w.dir;
