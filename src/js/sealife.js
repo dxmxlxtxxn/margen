@@ -47,7 +47,7 @@ function fbm3(x, y, z, oct = 4) {
 const SILT = new THREE.Color('#a9a58f');
 
 /** Sedimento: las caras que miran hacia arriba se cubren de un polvo arena. */
-function silted(material, amount = 0.55) {
+export function silted(material, amount = 0.55) {
   material.onBeforeCompile = (s) => {
     s.uniforms.uSilt = { value: SILT };
     s.uniforms.uSiltAmt = { value: amount };
@@ -133,13 +133,16 @@ export function anchorWithChain(rustMap) {
   const links = 26;
   const chain = new THREE.InstancedMesh(linkGeo, iron, links);
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
-  let x = 0.55, z = -1.65, a = -2.2;
+  // la cadena sale del arganeo, en la dirección de la caña
+  anchor.updateMatrix();
+  const ringP = V(0, 1.72, 0).applyMatrix4(anchor.matrix);
+  const crownP = V(0, 0, 0).applyMatrix4(anchor.matrix);
+  let x = ringP.x, z = ringP.z, a = Math.atan2(ringP.z - crownP.z, ringP.x - crownP.x);
   for (let i = 0; i < links; i++) {
     a += Math.sin(i * 0.5) * 0.18;
-    x += Math.cos(a) * 0.2;
-    z += Math.sin(a) * 0.2;
+    if (i > 0) { x += Math.cos(a) * 0.2; z += Math.sin(a) * 0.2; }
     q.setFromEuler(e.set(i % 2 ? Math.PI / 2 : 0.1, -a, 0, 'YXZ'));
-    m.compose(V(x, 0.05 + Math.max(0, 6 - i) * 0.02, z), q, V(1, 1, 1));
+    m.compose(V(x, 0.05 + Math.max(0, 3 - i) * 0.03, z), q, V(1, 1, 1));
     chain.setMatrixAt(i, m);
   }
   g.add(chain);
@@ -271,7 +274,7 @@ function rockGeo(r, detail) {
 // corales y esponjas de aguas profundas: marfil, salmón apagado, ocre, malva grisáceo
 const CORAL_COLORS = ['#e2d8c4', '#cf9e86', '#b98f86', '#c4a46e', '#a8999e', '#d8c3a4'];
 
-export function coralCluster(r, bump, lowPower = false) {
+export function coralCluster(r, bump, lowPower = false, rockOnly = false) {
   const g = new THREE.Group();
   const mat = (c, extra = {}) => silted(new THREE.MeshStandardMaterial({ color: c, roughness: 0.85, bumpMap: bump, bumpScale: 2.5, ...extra }));
   const pick = () => CORAL_COLORS[Math.floor(r() * CORAL_COLORS.length)];
@@ -282,7 +285,9 @@ export function coralCluster(r, bump, lowPower = false) {
   g.add(rock);
   const top = rs * 0.42;
 
-  const n = 1 + Math.floor(r() * 3);
+  g.userData.top = top;
+  g.userData.radius = rs;
+  const n = rockOnly ? 0 : 1 + Math.floor(r() * 3);
   for (let i = 0; i < n; i++) {
     const kind = r();
     let mesh;
@@ -534,4 +539,54 @@ export function fishSchools({ lowPower, r, groundY }) {
       bigMesh.instanceMatrix.needsUpdate = true;
     },
   };
+}
+
+/* ---------- algas ---------- */
+
+/** Matas de algas: cintas finas que se mecen con la corriente (más movimiento en la punta). */
+export function seaweedField(spots, r, lowPower = false) {
+  const blade = new THREE.PlaneGeometry(1, 1, 1, 14);
+  blade.translate(0, 0.5, 0);
+  // se afina hacia la punta
+  const p = blade.attributes.position;
+  for (let i = 0; i < p.count; i++) {
+    const y = p.getY(i);
+    p.setX(i, p.getX(i) * (1 - y * 0.75) * (1 + Math.sin(y * 9) * 0.08));
+  }
+  blade.computeVertexNormals();
+  const perTuft = lowPower ? 7 : 11;
+  const count = spots.length * perTuft;
+  const uniforms = { uTime: { value: 0 } };
+  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: THREE.DoubleSide });
+  mat.onBeforeCompile = (sh) => {
+    Object.assign(sh.uniforms, uniforms);
+    sh.vertexShader = sh.vertexShader
+      .replace('#include <common>', '#include <common>\nuniform float uTime;')
+      .replace('#include <begin_vertex>', `#include <begin_vertex>
+        // fase por instancia a partir de su posición
+        vec3 ip = vec3(instanceMatrix[3][0], 0.0, instanceMatrix[3][2]);
+        float ph = ip.x * 1.7 + ip.z * 0.9;
+        float bend = position.y * position.y;
+        transformed.x += (sin(uTime * 0.9 + ph + position.y * 2.5) * 0.22 + sin(uTime * 2.1 + ph * 2.0) * 0.05) * bend;
+        transformed.z += cos(uTime * 0.7 + ph * 1.3 + position.y * 2.0) * 0.12 * bend;`);
+  };
+  mat.customProgramCacheKey = () => 'seaweed';
+  const mesh = new THREE.InstancedMesh(blade, mat, count);
+  const colors = ['#4e5c34', '#5f6a3c', '#6b5a32', '#3f5236', '#78703f'].map((c) => new THREE.Color(c));
+  const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
+  let k = 0;
+  for (const { x, y, z } of spots) {
+    const tall = 0.5 + r() * 1.1;
+    for (let i = 0; i < perTuft; i++) {
+      const a = r() * 6.28, d = r() * 0.18;
+      q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35));
+      const h = tall * (0.5 + r() * 0.6);
+      m.compose(new THREE.Vector3(x + Math.cos(a) * d, y - 0.03, z + Math.sin(a) * d), q, new THREE.Vector3(0.05 + r() * 0.05, h, 1));
+      mesh.setMatrixAt(k, m);
+      mesh.setColorAt(k, colors[Math.floor(r() * colors.length)]);
+      k++;
+    }
+  }
+  mesh.frustumCulled = false;
+  return { mesh, update(t) { uniforms.uTime.value = t; } };
 }

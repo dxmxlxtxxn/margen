@@ -1,0 +1,4 @@
+Modelos 3D usados en el fondo (todos de dominio público, CC0):
+- coral-madrepora, coral-pocillopora, coral-turbinaria, coral-madracis: Smithsonian Institution, Open Access (3d.si.edu)
+- shell-lambis, compass, rock-reef: Poly Haven (polyhaven.com)
+Optimizados con tools/optimize-models.mjs (originales en 3d-src/, fuera del repo).

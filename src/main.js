@@ -34,16 +34,39 @@ document.addEventListener('click', (e) => {
 });
 
 /* ---------- telón de entrada ---------- */
+// El logo y el pescado del telón se ubican exactamente sobre los de la portada; al terminar
+// solo se desvanece el fondo oscuro, así se funden con el inicio sin saltos.
 if (html.classList.contains('curtain-intro')) {
   try { sessionStorage.setItem('margen-intro', '1'); } catch {}
   lenis?.stop();
+  const curtain = document.querySelector('.curtain');
+  const pairs = [
+    [curtain.querySelector('.curtain__word'), document.querySelector('.hero__title')],
+    [curtain.querySelector('.curtain__fish'), document.querySelector('.hero__fish')],
+  ];
+  // los de la portada quedan en su posición final, sin animación de entrada
+  pairs.forEach(([, target]) => target.classList.add('is-in', 'no-reveal'));
+  const place = () => {
+    pairs.forEach(([el, target]) => {
+      const r = target.getBoundingClientRect();
+      Object.assign(el.style, { left: `${r.left}px`, top: `${r.top}px`, width: `${r.width}px` });
+    });
+    curtain.classList.add('is-placed');
+  };
+  place();
+  addEventListener('resize', place);
+  document.fonts?.ready.then(place);
   const hide = () => {
+    place();
     html.classList.add('curtain-out');
     lenis?.start();
-    setTimeout(() => html.classList.remove('curtain-intro', 'curtain-out'), 900);
+    setTimeout(() => {
+      html.classList.remove('curtain-intro', 'curtain-out');
+      removeEventListener('resize', place);
+    }, 1150);
   };
-  const timer = setTimeout(hide, 2200);
-  document.querySelector('.curtain').addEventListener('click', () => { clearTimeout(timer); hide(); }, { once: true });
+  const timer = setTimeout(hide, 2700);
+  curtain.addEventListener('click', () => { clearTimeout(timer); hide(); }, { once: true });
 }
 
 /* ---------- menú a pantalla completa (celular) ---------- */

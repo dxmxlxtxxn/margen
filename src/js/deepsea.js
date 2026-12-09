@@ -2,7 +2,12 @@
 // Todo es procedural (sin modelos descargados): arena, botella con mensaje, ancla, estrellas, corales, peces,
 // nieve marina, niebla azul y una ondulación leve de la imagen para que "se sienta el agua".
 import * as THREE from 'three';
-import { messageBottle, anchorWithChain, starfishField, coralCluster, fishSchools } from './sealife.js';
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js';
+import { MeshoptDecoder } from 'three/examples/jsm/libs/meshopt_decoder.module.js';
+import { messageBottle, anchorWithChain, starfishField, coralCluster, fishSchools, seaweedField, silted } from './sealife.js';
+
+// ?fondo=v1 → la versión anterior, 100 % procedural (para comparar).
+const REAL = new URLSearchParams(location.search).get('fondo') !== 'v1';
 
 const WATER = new THREE.Color("#0a3140");     // color del agua a lo lejos (niebla)
 const DEEP = new THREE.Color('#020b12');      // arriba, donde ya no llega luz
@@ -147,8 +152,9 @@ export function createDeepSea({ lowPower = false } = {}) {
   floorGeo.rotateX(-Math.PI / 2);
 
   // protagonistas sobre el camino de la cámara + corales a los costados, hacia el fondo
-  const BOTTLE = [0.55, -3.2];
-  const ANCHOR = [-1.6, -9.5];
+  // en la portada: botella y ancla bien cerca, abajo del pescado del logo (al pie de la pantalla)
+  const BOTTLE = [0.3, 1.5];
+  const ANCHOR = [-0.3, 0.85];
   const layout = [BOTTLE, ANCHOR];
   const corals = [];
   for (let z = 1; z > -38; z -= 1.6 + rnd() * 1.6) {
@@ -181,24 +187,96 @@ export function createDeepSea({ lowPower = false } = {}) {
   /* botella con mensaje y ancla */
   const bottle = messageBottle();
   bottle.position.set(BOTTLE[0], groundY(...BOTTLE) + 0.02, BOTTLE[1]);
-  bottle.rotation.set(0, 0.5, 0.06);
+  bottle.rotation.set(0, 0.35, 0.06);
+  bottle.scale.setScalar(1.25);
   scene.add(bottle);
   const anchor = anchorWithChain(rustTexture('#7a3f1f'));
   anchor.position.set(ANCHOR[0], groundY(...ANCHOR) - 0.05, ANCHOR[1]);
-  anchor.rotation.y = 0.7;
+  anchor.rotation.y = 2.35;
+  anchor.scale.setScalar(0.42);
   scene.add(anchor);
 
   /* corales sobre rocas */
+  const clusters = [];
   for (const [x, z] of corals) {
-    const c = coralCluster(rnd, bump, lowPower);
+    const c = coralCluster(rnd, bump, lowPower, REAL);
     c.position.set(x, groundY(x, z) - 0.12, z);
     c.rotation.y = rnd() * 6.28;
     scene.add(c);
+    clusters.push(c);
+  }
+
+  /* algas: matas junto a las rocas y algunas sueltas */
+  const weedSpots = [];
+  if (REAL) {
+    for (const [x, z] of corals) if (rnd() > 0.35) {
+      const a = rnd() * 6.28, d = 0.5 + rnd() * 0.6;
+      weedSpots.push({ x: x + Math.cos(a) * d, z: z + Math.sin(a) * d });
+    }
+    for (let i = 0; i < 10; i++) {
+      const x = (rnd() > 0.5 ? 1 : -1) * (1.6 + rnd() * 4), z = 1.5 - rnd() * 36;
+      weedSpots.push({ x, z });
+    }
+    weedSpots.push({ x: -2.3, z: 0.6 }, { x: 2.0, z: 1.2 }); // dos matas en la portada
+    weedSpots.forEach((w) => (w.y = groundY(w.x, w.z)));
+  }
+  const weeds = REAL ? seaweedField(weedSpots, rnd, lowPower) : null;
+  if (weeds) scene.add(weeds.mesh);
+
+  /* modelos reales (CC0): corales del Smithsonian, caracol, brújula y roca de arrecife de Poly Haven */
+  if (REAL) {
+    const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
+    const load = (n) => loader.loadAsync(`/models/${n}.glb`).then((g) => {
+      g.scene.traverse((o) => {
+        if (!o.isMesh) return;
+        o.material = silted(o.material, 0.35);
+        o.material.envMapIntensity = 0.5;
+      });
+      return g.scene;
+    });
+    const r2 = () => rnd();
+    Promise.all(['coral-madrepora', 'coral-pocillopora', 'coral-turbinaria', 'coral-madracis', 'rock-reef', 'shell-lambis', 'compass'].map(load))
+      .then(([madrepora, pocillopora, turbinaria, madracis, reef, shell, compass]) => {
+        const coralsReal = [madrepora, pocillopora, turbinaria, madracis];
+        // sobre cada roca: 1 a 3 corales reales
+        clusters.forEach((c, i) => {
+          const n = 1 + Math.floor(r2() * 3);
+          for (let k = 0; k < n; k++) {
+            const m = coralsReal[(i + k) % coralsReal.length].clone();
+            const a = r2() * 6.28, d = r2() * c.userData.radius * 0.45;
+            m.position.set(Math.cos(a) * d, c.userData.top * 0.85, Math.sin(a) * d);
+            m.rotation.set((r2() - 0.5) * 0.3, r2() * 6.28, (r2() - 0.5) * 0.3);
+            m.scale.setScalar(1.1 + r2() * 0.9);
+            c.add(m);
+          }
+        });
+        // formaciones de roca de arrecife grandes, al costado del recorrido
+        for (let i = 0; i < 7; i++) {
+          const x = (i % 2 ? 1 : -1) * (4.5 + r2() * 3), z = -2 - i * 5 - r2() * 3;
+          const rk = reef.clone();
+          rk.position.set(x, groundY(x, z) - 0.2, z);
+          rk.rotation.y = r2() * 6.28;
+          rk.scale.setScalar(2 + r2() * 2);
+          scene.add(rk);
+        }
+        // objetos perdidos junto a la botella y el ancla, en la portada
+        const sh = shell;
+        sh.position.set(0.9, groundY(0.9, 0.85) - 0.02, 0.85);
+        sh.rotation.set(0, 2.2, 0.1);
+        sh.scale.setScalar(0.24);
+        scene.add(sh);
+        const cp = compass;
+        cp.position.set(0.72, groundY(0.72, 1.95) - 0.01, 1.95);
+        cp.rotation.set(0.05, 0.6, -0.08);
+        cp.scale.setScalar(0.15);
+        scene.add(cp);
+      })
+      .catch((err) => console.warn('[margen] modelos reales no disponibles', err));
   }
 
   /* estrellas de mar desparramadas (más cerca del camino) */
   scene.add(starfishField(lowPower ? 12 : 18, () => {
-    const x = (rnd() - 0.5) * 9, z = -0.5 - rnd() * 36;
+    const x = (rnd() - 0.5) * 9, z = 1.8 - rnd() * 38;
     return { x, y: groundY(x, z), z, r: rnd };
   }, bump));
 
@@ -211,7 +289,7 @@ export function createDeepSea({ lowPower = false } = {}) {
   const pebbles = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({ color: '#6d7a72', roughness: 1 }), lowPower ? 220 : 500);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
   for (let i = 0; i < pebbles.count; i++) {
-    const x = (rnd() - 0.5) * 30, z = 6 - rnd() * 45;
+    const x = (rnd() - 0.5) * 30, z = 0.8 - rnd() * 40;
     const r = 0.02 + rnd() ** 3 * 0.12;
     p.set(x, groundY(x, z) + r * 0.2, z);
     q.setFromEuler(e.set(rnd() * 3, rnd() * 3, rnd() * 3));
@@ -345,6 +423,7 @@ export function createDeepSea({ lowPower = false } = {}) {
       // la luz titila un poco, como una lámpara real bajo el agua
       rov.intensity = 22 * (0.94 + Math.sin(t * 13.0) * 0.02 + Math.sin(t * 2.1) * 0.04);
       fish.update(t);
+      weeds?.update(t);
       snowMat.uniforms.uTime.value = t;
       snowMat.uniforms.uCam.value.copy(camera.position);
       post.material.uniforms.uTime.value = t;
