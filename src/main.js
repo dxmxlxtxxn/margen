@@ -20,7 +20,8 @@ const lenis = reducedMotion ? null : new Lenis({ lerp: 0.08, wheelMultiplier: 0.
 const goTo = (target) => {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
   if (!el) return;
-  if (lenis) lenis.scrollTo(el, { offset: el.classList.contains('carta__group') ? -90 : 0, duration: 1.6 });
+  // la barra de categorías ocupa ~60px arriba; el inicio va a 0
+  if (lenis) lenis.scrollTo(el, { offset: el.id === 'inicio' ? 0 : -72, duration: 1.4 });
   else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
 };
 document.addEventListener('click', (e) => {
@@ -73,17 +74,30 @@ const io = new IntersectionObserver((entries) => {
 }, { rootMargin: '0px 0px -8% 0px' });
 document.querySelectorAll('.reveal').forEach((el) => io.observe(el));
 
-/* ---------- pestañas de la carta: marcar la sección visible ---------- */
-const tabs = [...document.querySelectorAll('.carta__tab')];
-const tabIO = new IntersectionObserver((entries) => {
-  entries.forEach((en) => {
-    if (!en.isIntersecting) return;
-    tabs.forEach((t) => t.classList.toggle('is-active', t.getAttribute('href') === `#${en.target.id}`));
+/* ---------- barra de categorías: marcar la sección visible ---------- */
+const track = document.querySelector('.catbar__track');
+const chips = [...document.querySelectorAll('.catbar .chip')];
+const groups = [...document.querySelectorAll('.carta__group')];
+let activeId = '';
+// la categoría activa es la última cuyo título ya pasó por debajo de la barra
+function spy() {
+  let id = '';
+  for (const g of groups) { if (g.getBoundingClientRect().top <= 140) id = g.id; else break; }
+  if (id === activeId) return;
+  activeId = id;
+  chips.forEach((c) => {
+    const on = c.getAttribute('href') === `#${id}`;
+    c.classList.toggle('is-active', on);
+    // en el celular la barra se desliza sola hasta la categoría activa
+    if (on && track.scrollWidth > track.clientWidth) {
+      track.scrollTo({ left: c.offsetLeft - track.clientWidth / 2 + c.offsetWidth / 2, behavior: 'smooth' });
+    }
   });
-}, { rootMargin: '-45% 0px -50% 0px' });
-document.querySelectorAll('.carta__group').forEach((g) => tabIO.observe(g));
+}
+addEventListener('scroll', spy, { passive: true });
+spy();
 
-// el botón «Volver arriba» aparece al salir del inicio
+// la barra de categorías y el botón «Volver arriba» aparecen al salir del inicio
 const hero = document.querySelector('.hero');
 new IntersectionObserver(([en]) => html.classList.toggle('scrolled', !en.isIntersecting), { rootMargin: '-40% 0px 0px 0px' }).observe(hero);
 

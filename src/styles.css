@@ -190,23 +190,9 @@ main { position: relative; z-index: 2; }
 .course__detail { margin: 10px 0 0; color: var(--ink-soft); }
 
 /* carta */
-.carta__tabs {
-  position: sticky; top: 0; z-index: 3;
-  display: flex; gap: 8px; overflow-x: auto; scrollbar-width: none;
-  margin: 0 calc(-1 * clamp(22px, 5vw, 72px)) 40px; padding: 12px clamp(22px, 5vw, 72px);
-  background: rgba(3, 16, 25, 0.72); backdrop-filter: blur(3px); -webkit-backdrop-filter: blur(3px);
-  border-block: 1px solid var(--line);
-}
-.carta__tabs::-webkit-scrollbar { display: none; }
-.carta__tab {
-  flex: none; padding: 8px 16px; border-radius: 999px; border: 1px solid var(--line);
-  font-size: 13px; letter-spacing: 0.04em; transition: background 0.3s, color 0.3s, border-color 0.3s;
-}
-.carta__tab:hover { border-color: var(--ink); }
-.carta__tab.is-active { background: var(--red); color: #fff; border-color: var(--red); }
 .carta__groups { display: grid; gap: clamp(40px, 6vw, 72px); }
 
-.carta__group { scroll-margin-top: 90px; }
+.carta__group { scroll-margin-top: 80px; }
 .carta__group-title { font-family: var(--font-display); font-size: clamp(30px, 4vw, 44px); text-transform: uppercase; line-height: 1; padding-bottom: 10px; margin-bottom: 6px; border-bottom: 2px solid var(--ink); }
 .carta__list { list-style: none; margin: 0; padding: 0; }
 .dish { padding: 14px 0; border-bottom: 1px solid var(--line); }
@@ -247,7 +233,6 @@ main { position: relative; z-index: 2; }
 }
 
 .site-footer__fish { width: 90px; height: auto; }
-.carta__tab { text-transform: uppercase; letter-spacing: 0.12em; font-size: 12px; }
 .panel__num { color: var(--red); }
 
 /* legibilidad sobre el fondo más transparente */
@@ -273,3 +258,42 @@ main { position: relative; z-index: 2; }
 .scrolled .to-top { opacity: 1; transform: none; pointer-events: auto; }
 .to-top:hover { background: var(--red); border-color: var(--red); }
 @media (max-width: 520px) { .to-top span { display: none; } .to-top { padding: 8px; } }
+
+/* ---------- categorías: debajo del logo y barra fija al scrollear ---------- */
+.chip {
+  flex: none; display: inline-block; padding: 8px 15px; border-radius: 999px; border: 1px solid rgba(239, 232, 224, 0.32);
+  font-size: 11.5px; letter-spacing: 0.14em; text-transform: uppercase; white-space: nowrap; color: var(--ink);
+  background: rgba(3, 16, 25, 0.42); transition: background 0.25s, color 0.25s, border-color 0.25s;
+}
+.chip:hover { border-color: var(--ink); }
+.chip.is-active, .chip:active { background: var(--red); border-color: var(--red); color: #fff; }
+
+.hero__fish { margin: 18px 0 30px; }
+.hero__index { display: grid; gap: 12px; justify-items: center; width: min(640px, 100%); }
+.hero__row { display: flex; flex-wrap: wrap; justify-content: center; align-items: center; gap: 8px; }
+.hero__chips { display: contents; }
+.hero__label {
+  flex-basis: 100%; margin-bottom: 2px; font-family: var(--font-display); font-size: 20px; letter-spacing: 0.06em; text-transform: uppercase;
+  color: var(--ink); text-shadow: 0 2px 10px rgba(0, 0, 0, 0.8);
+}
+.hero__label:hover { color: var(--red); }
+.hero__index .chip { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); }
+.hero__index .hero__insta { width: 42px; height: 42px; margin-top: 6px; }
+
+.catbar {
+  position: fixed; top: 0; left: 0; right: 0; z-index: 20;
+  background: rgba(3, 16, 25, 0.78); backdrop-filter: blur(8px); -webkit-backdrop-filter: blur(8px);
+  border-bottom: 1px solid var(--line);
+  transform: translateY(-110%); transition: transform 0.45s cubic-bezier(0.2, 0.7, 0.2, 1);
+}
+.scrolled .catbar { transform: none; }
+.catbar__track {
+  display: flex; align-items: center; gap: 8px; overflow-x: auto; scrollbar-width: none;
+  padding: 10px var(--gutter); max-width: max-content; margin: 0 auto;
+}
+.catbar__track::-webkit-scrollbar { display: none; }
+.catbar__label { flex: none; font-family: var(--font-display); font-size: 18px; letter-spacing: 0.04em; text-transform: uppercase; color: var(--red); padding: 0 4px; }
+.catbar__sep { flex: none; width: 1px; height: 22px; margin: 0 6px; background: var(--line); }
+.catbar .chip { background: transparent; }
+.catbar .chip.is-active { background: var(--red); }
+@media (max-width: 760px) { .catbar__track { max-width: none; } }

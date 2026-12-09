@@ -25,8 +25,7 @@ function cartaPlugin() {
 
       // una lista de secciones con pestañas (sirve para el menú y para los vinos)
       const block = (key, groups) => {
-        const tabs = groups.map((s) => `<a class="carta__tab" href="#${key}-${slug(s.seccion)}">${esc(s.seccion)}</a>`).join('');
-        const body = groups.map((s) => `
+                const body = groups.map((s) => `
         <section class="carta__group reveal" id="${key}-${slug(s.seccion)}" aria-labelledby="h-${key}-${slug(s.seccion)}">
           <h3 class="carta__group-title" id="h-${key}-${slug(s.seccion)}">${esc(s.seccion)}</h3>
           <ul class="carta__list">
@@ -37,10 +36,17 @@ function cartaPlugin() {
             </li>`).join('')}
           </ul>
         </section>`).join('');
-        return { tabs, body };
+        return { body };
       };
       const menu = block('m', d.menu);
       const vinos = block('v', d.vinos);
+
+      // botones de categorías: debajo del logo y en la barra fija que aparece al scrollear
+      const chips = (key, groups) => groups.map((s) => `<a class="chip" href="#${key}-${slug(s.seccion)}">${esc(s.seccion)}</a>`).join('');
+      const indice = `
+        <div class="hero__row"><a class="hero__label" href="#menu">Menú</a><div class="hero__chips">${chips('m', d.menu)}</div></div>
+        <div class="hero__row"><a class="hero__label" href="#vinos">Vinos</a><div class="hero__chips">${chips('v', d.vinos)}</div></div>`;
+      const barra = `<a class="catbar__label" href="#menu">Menú</a>${chips('m', d.menu)}<span class="catbar__sep" aria-hidden="true"></span><a class="catbar__label" href="#vinos">Vinos</a>${chips('v', d.vinos)}`;
 
       const horarios = L.horarios.length
         ? `<div><h3 class="visit__label">Horarios</h3><ul class="visit__hours">${L.horarios.map(([d1, h]) => `<li><span>${esc(d1)}</span><span>${esc(h)}</span></li>`).join('')}</ul></div>`
@@ -57,9 +63,9 @@ function cartaPlugin() {
         .replaceAll('{{mapa_embed}}', esc(mapEmbed))
         .replaceAll('{{instagram}}', esc(L.instagram))
         .replaceAll('{{instagram_usuario}}', esc(L.instagram_usuario))
-        .replace('{{menu_tabs}}', menu.tabs)
+        .replace('{{indice}}', indice)
+        .replace('{{barra}}', barra)
         .replace('{{menu}}', menu.body)
-        .replace('{{vinos_tabs}}', vinos.tabs)
         .replace('{{vinos}}', vinos.body)
         .replace('{{horarios}}', horarios)
         .replaceAll('{{reservas}}', reservas);
