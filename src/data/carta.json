@@ -1,0 +1,70 @@
+{
+  "_nota": "CONTENIDO DE EJEMPLO — reemplazar con el menú y la carta reales de Margen. Precio vacío = no se muestra.",
+  "local": {
+    "nombre": "Margen",
+    "bajada": "Cocina de mar",
+    "direccion": "Av. Raúl Scalabrini Ortiz, Palermo — CABA",
+    "mapa": "https://www.google.com/maps/search/?api=1&query=Margen+Scalabrini+Ortiz+Palermo",
+    "instagram": "https://www.instagram.com/",
+    "reservas": "",
+    "horarios": [
+      ["Martes a jueves", "20 a 00 h"],
+      ["Viernes y sábado", "20 a 01 h"],
+      ["Domingo", "13 a 16 h"]
+    ]
+  },
+  "menu": {
+    "titulo": "Menú del día",
+    "descripcion": "Lo que entró hoy del mar, en tres pasos. Cambia según la pesca.",
+    "precio": "",
+    "pasos": [
+      { "paso": "Entrada", "plato": "Ceviche de pesca blanca", "detalle": "Leche de tigre, ají amarillo, choclo y batata" },
+      { "paso": "Principal", "plato": "Pesca del día a la parrilla", "detalle": "Manteca de algas, papines y hinojo" },
+      { "paso": "Postre", "plato": "Flan de coco", "detalle": "Caramelo de sal marina" }
+    ]
+  },
+  "carta": [
+    {
+      "seccion": "Crudos",
+      "platos": [
+        { "nombre": "Ostras", "detalle": "Limón, mignonette de escalote", "precio": "" },
+        { "nombre": "Tiradito de salmón", "detalle": "Cítricos, sésamo, cebolla de verdeo", "precio": "" },
+        { "nombre": "Ceviche Margen", "detalle": "Pesca blanca, langostinos, leche de tigre", "precio": "" }
+      ]
+    },
+    {
+      "seccion": "Para compartir",
+      "platos": [
+        { "nombre": "Rabas", "detalle": "Alioli de limón", "precio": "" },
+        { "nombre": "Langostinos al ajillo", "detalle": "Ajo, guindilla, pan tostado", "precio": "" },
+        { "nombre": "Pulpo grillado", "detalle": "Papas aplastadas, pimentón ahumado", "precio": "" },
+        { "nombre": "Croquetas de bacalao", "detalle": "Mayonesa de azafrán", "precio": "" }
+      ]
+    },
+    {
+      "seccion": "Principales",
+      "platos": [
+        { "nombre": "Pesca del día", "detalle": "A la parrilla o a la plancha, con guarnición de estación", "precio": "" },
+        { "nombre": "Arroz negro", "detalle": "Calamar, sepia, alioli", "precio": "" },
+        { "nombre": "Merluza negra", "detalle": "Puré de coliflor, manteca noisette", "precio": "" },
+        { "nombre": "Fideos con frutos de mar", "detalle": "Mejillones, almejas, langostinos, tomate", "precio": "" }
+      ]
+    },
+    {
+      "seccion": "Postres",
+      "platos": [
+        { "nombre": "Flan de coco", "detalle": "Caramelo de sal marina", "precio": "" },
+        { "nombre": "Helado de limón y albahaca", "detalle": "", "precio": "" },
+        { "nombre": "Volcán de chocolate", "detalle": "Crema batida", "precio": "" }
+      ]
+    },
+    {
+      "seccion": "Bebidas",
+      "platos": [
+        { "nombre": "Vinos blancos por copa", "detalle": "Consultá la selección del día", "precio": "" },
+        { "nombre": "Vermut de la casa", "detalle": "Soda, naranja, aceituna", "precio": "" },
+        { "nombre": "Limonada de jengibre", "detalle": "", "precio": "" }
+      ]
+    }
+  ]
+}

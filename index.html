@@ -1,0 +1,121 @@
+<!doctype html>
+<html lang="es" class="no-js">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Margen — Cocina de mar · Palermo</title>
+<meta name="description" content="Margen, cocina de mar en Scalabrini Ortiz, Palermo. Menú del día, carta, horarios y cómo llegar.">
+<meta name="theme-color" content="#031019">
+<meta property="og:title" content="Margen — Cocina de mar">
+<meta property="og:description" content="Cocina de mar en Scalabrini Ortiz, Palermo.">
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<script>
+  // Antes de pintar: telón de entrada solo la primera vez de la sesión.
+  (function (h) {
+    h.classList.replace('no-js', 'js');
+    try { if (!sessionStorage.getItem('margen-intro')) h.classList.add('curtain-intro'); } catch (e) {}
+  })(document.documentElement);
+</script>
+<script type="module" src="/src/main.js"></script>
+</head>
+<body>
+
+<div class="gl-fallback" aria-hidden="true"></div>
+
+<div class="curtain" aria-hidden="true">
+  <span class="curtain__word">Margen</span>
+  <span class="curtain__line"></span>
+</div>
+
+<header class="site-header">
+  <a class="site-header__logo" href="#inicio" aria-label="Margen — ir al inicio">Margen</a>
+  <nav class="site-header__nav" aria-label="Principal">
+    <a href="#menu">Menú</a>
+    <a href="#carta">Carta</a>
+    <a href="#visitanos">Visitanos</a>
+    <button class="site-header__menu" type="button" aria-label="Abrir menú" aria-expanded="false" aria-controls="overlay">
+      <span></span><span></span>
+    </button>
+  </nav>
+</header>
+
+<div class="overlay" id="overlay" aria-hidden="true">
+  <nav aria-label="Menú">
+    <ol class="overlay__list">
+      <li><a href="#inicio" tabindex="-1"><span>01</span>Inicio</a></li>
+      <li><a href="#menu" tabindex="-1"><span>02</span>Menú del día</a></li>
+      <li><a href="#carta" tabindex="-1"><span>03</span>Carta</a></li>
+      <li><a href="#visitanos" tabindex="-1"><span>04</span>Visitanos</a></li>
+    </ol>
+  </nav>
+  <div class="overlay__foot">
+    <a href="{{mapa}}" target="_blank" rel="noopener" tabindex="-1">{{direccion}}</a>
+    <a href="{{instagram}}" target="_blank" rel="noopener" tabindex="-1">Instagram ↗</a>
+  </div>
+</div>
+
+<main>
+  <section class="hero" id="inicio">
+    <p class="hero__kicker reveal">Cocina de mar — Palermo</p>
+    <h1 class="hero__title reveal">Margen</h1>
+    <p class="hero__line reveal">Lo que el mar deja en la orilla,<br>servido en Scalabrini Ortiz.</p>
+    <div class="hero__actions reveal">
+      <a class="btn btn--solid" href="#carta">Ver la carta</a>
+      {{reservas}}
+      <a class="btn btn--ghost btn--icon" href="{{instagram}}" target="_blank" rel="noopener" aria-label="Margen en Instagram">
+        <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"/></svg>
+      </a>
+    </div>
+    <a class="hero__scroll" href="#menu" aria-label="Bajar al menú">
+      <span>Bajá</span><i aria-hidden="true"></i>
+    </a>
+  </section>
+
+  <section class="panel menu" id="menu" aria-labelledby="menu-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">01</p>
+      <h2 class="panel__title" id="menu-title">{{menu_titulo}}</h2>
+      <p class="panel__intro">{{menu_descripcion}}</p>
+      {{menu_precio}}
+    </header>
+    <ol class="menu__courses">{{menu_pasos}}</ol>
+  </section>
+
+  <section class="panel carta" id="carta" aria-labelledby="carta-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">02</p>
+      <h2 class="panel__title" id="carta-title">Carta</h2>
+    </header>
+    <nav class="carta__tabs" aria-label="Secciones de la carta">{{carta_tabs}}</nav>
+    <div class="carta__groups">{{carta}}</div>
+  </section>
+
+  <section class="panel visit" id="visitanos" aria-labelledby="visit-title">
+    <header class="panel__head reveal">
+      <p class="panel__num">03</p>
+      <h2 class="panel__title" id="visit-title">Visitanos</h2>
+    </header>
+    <div class="visit__grid reveal">
+      <div>
+        <h3 class="visit__label">Dónde</h3>
+        <p class="visit__text"><a href="{{mapa}}" target="_blank" rel="noopener">{{direccion}} ↗</a></p>
+      </div>
+      <div>
+        <h3 class="visit__label">Horarios</h3>
+        <ul class="visit__hours">{{horarios}}</ul>
+      </div>
+      <div>
+        <h3 class="visit__label">Seguinos</h3>
+        <p class="visit__text"><a href="{{instagram}}" target="_blank" rel="noopener">Instagram ↗</a></p>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer class="site-footer">
+  <span>© Margen — Cocina de mar</span>
+  <a href="#inicio">Volver arriba ↑</a>
+</footer>
+
+</body>
+</html>
