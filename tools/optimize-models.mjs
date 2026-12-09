@@ -18,7 +18,12 @@ const MODELS = [
   ['3d-src/polyhaven/lambis_shell/lambis_shell.gltf', 'shell-lambis', 6000],
   ['3d-src/polyhaven/seadogs_compass/seadogs_compass.gltf', 'compass', 8000],
   ['3d-src/polyhaven/coast_rocks_05/coast_rocks_05.gltf', 'rock-reef', 16000],
+  ['3d-src/smithsonian/Lactophrys_bicaudalis.glb', 'fish-trunkfish', 5000],
+  ['3d-src/smithsonian/Diodon_hystrix.glb', 'fish-porcupine', 5000],
+  // naufragio: solo el casco (sin velas ni jarcias)
+  ['3d-src/polyhaven/dutch_ship_large_02/dutch_ship_large_02.gltf', 'wreck', 22000, /sail|rigging/i],
 ];
+const ONLY = process.argv[2];
 
 await MeshoptSimplifier.ready;
 await MeshoptEncoder.ready;
@@ -31,9 +36,13 @@ const io = new NodeIO()
 
 const tris = (root) => root.listMeshes().reduce((n, m) => n + m.listPrimitives().reduce((k, p) => k + (p.getIndices() ? p.getIndices().getCount() / 3 : 0), 0), 0);
 
-for (const [src, name, target] of MODELS) {
+for (const [src, name, target, drop] of MODELS) {
+  if (ONLY && !name.includes(ONLY)) continue;
   const doc = await io.read(src);
   const root = doc.getRoot();
+  if (drop) root.listMeshes().forEach((m) => m.listPrimitives().forEach((p) => {
+    if (drop.test(p.getMaterial()?.getName() || '')) p.dispose();
+  }));
   root.listAnimations().forEach((a) => a.dispose());
   doc.getRoot().listExtensionsUsed().filter((e) => e.extensionName === 'KHR_draco_mesh_compression').forEach((e) => e.dispose());
   const before = tris(root);
@@ -47,11 +56,11 @@ for (const [src, name, target] of MODELS) {
   const scene = root.listScenes()[0];
   const b = getBounds(scene);
   const size = Math.max(b.max[0] - b.min[0], b.max[1] - b.min[1], b.max[2] - b.min[2]);
-  scene.listChildren().forEach((n) => n.setScale(n.getScale().map((s) => s / size)));
+  scene.listChildren().forEach((n) => { n.setScale(n.getScale().map((s) => s / size)); n.setTranslation(n.getTranslation().map((t) => t / size)); });
   await doc.transform(
     flatten(),
     prune(),
-    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: [512, 512], quality: 82 }),
+    textureCompress({ encoder: sharp, targetFormat: 'webp', resize: name === 'wreck' ? [1024, 1024] : [512, 512], quality: 82 }),
     reorder({ encoder: MeshoptEncoder }),
     quantize(),
   );

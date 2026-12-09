@@ -177,7 +177,23 @@ export function createDeepSea({ lowPower = false } = {}) {
   floorGeo.computeVertexNormals();
 
   const { bump } = sandTextures();
-  const floorMat = new THREE.MeshStandardMaterial({ color: '#9fb3a5', roughness: 1, bumpMap: bump, bumpScale: 1.2 });
+  // texturas fotográficas (Poly Haven, CC0): arena de costa y roca oscura
+  const texLoader = new THREE.TextureLoader();
+  const pbr = (name, repeat) => {
+    const t = (m, srgb) => {
+      const x = texLoader.load(`/textures/${name}_${m}.webp`);
+      x.wrapS = x.wrapT = THREE.RepeatWrapping;
+      x.repeat.set(repeat, repeat);
+      x.anisotropy = 8;
+      if (srgb) x.colorSpace = THREE.SRGBColorSpace;
+      return x;
+    };
+    return { map: t('Diffuse', true), normalMap: t('nor_gl'), roughnessMap: t('arm'), aoMap: t('arm') };
+  };
+  const floorMat = REAL
+    ? new THREE.MeshStandardMaterial({ ...pbr('coast_sand_01', 26), color: '#e4eee6', roughness: 1, normalScale: new THREE.Vector2(1.4, 1.4) })
+    : new THREE.MeshStandardMaterial({ color: '#9fb3a5', roughness: 1, bumpMap: bump, bumpScale: 1.2 });
+  const rockMat = REAL ? silted(new THREE.MeshStandardMaterial({ ...pbr('dark_rock', 1.5), color: '#9aa49c', roughness: 1, normalScale: new THREE.Vector2(1.6, 1.6) }), 0.6) : null;
   const floor = new THREE.Mesh(floorGeo, floorMat);
   floor.position.z = -SIZE / 2 + 12;
   scene.add(floor);
@@ -202,6 +218,7 @@ export function createDeepSea({ lowPower = false } = {}) {
     const c = coralCluster(rnd, bump, lowPower, REAL);
     c.position.set(x, groundY(x, z) - 0.12, z);
     c.rotation.y = rnd() * 6.28;
+    if (rockMat) c.children[0].material = rockMat;
     scene.add(c);
     clusters.push(c);
   }
@@ -223,6 +240,7 @@ export function createDeepSea({ lowPower = false } = {}) {
   const weeds = REAL ? seaweedField(weedSpots, rnd, lowPower) : null;
   if (weeds) scene.add(weeds.mesh);
 
+  const swimmers = [];
   /* modelos reales (CC0): corales del Smithsonian, caracol, brújula y roca de arrecife de Poly Haven */
   if (REAL) {
     const loader = new GLTFLoader().setMeshoptDecoder(MeshoptDecoder);
@@ -235,11 +253,35 @@ export function createDeepSea({ lowPower = false } = {}) {
       return g.scene;
     });
     const r2 = () => rnd();
-    Promise.all(['coral-madrepora', 'coral-pocillopora', 'coral-turbinaria', 'coral-madracis', 'rock-reef', 'shell-lambis', 'compass'].map(load))
-      .then(([madrepora, pocillopora, turbinaria, madracis, reef, shell, compass]) => {
+    Promise.all(['coral-madrepora', 'coral-pocillopora', 'coral-turbinaria', 'coral-madracis', 'rock-reef', 'shell-lambis', 'compass', 'wreck', 'fish-porcupine', 'fish-trunkfish'].map(load))
+      .then(([madrepora, pocillopora, turbinaria, madracis, reef, shell, compass, wreck, porcupine, trunkfish]) => {
+        // naufragio: casco de un barco viejo, escorado y medio enterrado, a lo lejos
+        wreck.traverse((o) => { if (o.isMesh) { o.material.color.set('#7f8c86'); o.material.envMapIntensity = 0.25; } });
+        wreck.position.set(-4.2, groundY(-4.2, -19) - 0.9, -19);
+        wreck.rotation.set(0.06, -0.5, 0.3);
+        wreck.scale.setScalar(12);
+        scene.add(wreck);
+        // peces escaneados (Smithsonian): nadan solos, lento, cerca del fondo
+        const hold = (model, ry) => { const g = new THREE.Group(); model.rotation.y = ry; g.add(model); return g; };
+        swimmers.push(
+          { o: hold(porcupine, -Math.PI / 2), s: 0.55, z: -6, y: 0.8, speed: 0.2, dir: 1, t0: 5 },
+          { o: hold(trunkfish, 0), s: 0.45, z: -13, y: 0.7, speed: 0.17, dir: -1, t0: 20 },
+          { o: hold(porcupine.clone(), -Math.PI / 2), s: 0.5, z: -21, y: 0.9, speed: 0.15, dir: -1, t0: 45 },
+          { o: hold(trunkfish.clone(), 0), s: 0.4, z: -27, y: 0.75, speed: 0.19, dir: 1, t0: 10 },
+          { o: hold(trunkfish.clone(), 0), s: 0.38, z: -9, y: 1.1, speed: 0.16, dir: -1, t0: 60 },
+          { o: hold(porcupine.clone(), -Math.PI / 2), s: 0.42, z: -16, y: 1.2, speed: 0.21, dir: 1, t0: 33 },
+        );
+        swimmers.forEach((w) => { w.o.scale.setScalar(w.s); scene.add(w.o); });
         const coralsReal = [madrepora, pocillopora, turbinaria, madracis];
         // sobre cada roca: 1 a 3 corales reales
         clusters.forEach((c, i) => {
+          // la roca procedural se reemplaza por la roca escaneada
+          const rk = reef.clone();
+          rk.scale.setScalar(c.userData.radius * 2.6);
+          rk.rotation.y = r2() * 6.28;
+          rk.position.y = -0.15;
+          c.children[0].visible = false;
+          c.add(rk);
           const n = 1 + Math.floor(r2() * 3);
           for (let k = 0; k < n; k++) {
             const m = coralsReal[(i + k) % coralsReal.length].clone();
@@ -281,12 +323,12 @@ export function createDeepSea({ lowPower = false } = {}) {
   }, bump));
 
   /* peces */
-  const fish = fishSchools({ lowPower, r: rnd, groundY });
+  const fish = fishSchools({ lowPower, r: rnd, groundY, noBig: REAL });
   scene.add(fish.group);
 
   // sedimento fino y piedras chicas desparramadas
   const pebbleGeo = new THREE.IcosahedronGeometry(1, 2);
-  const pebbles = new THREE.InstancedMesh(pebbleGeo, new THREE.MeshStandardMaterial({ color: '#6d7a72', roughness: 1 }), lowPower ? 220 : 500);
+  const pebbles = new THREE.InstancedMesh(pebbleGeo, rockMat || new THREE.MeshStandardMaterial({ color: '#6d7a72', roughness: 1 }), lowPower ? 220 : 500);
   const m4 = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler(), s = new THREE.Vector3(), p = new THREE.Vector3();
   for (let i = 0; i < pebbles.count; i++) {
     const x = (rnd() - 0.5) * 30, z = 0.8 - rnd() * 40;
@@ -424,6 +466,14 @@ export function createDeepSea({ lowPower = false } = {}) {
       rov.intensity = 22 * (0.94 + Math.sin(t * 13.0) * 0.02 + Math.sin(t * 2.1) * 0.04);
       fish.update(t);
       weeds?.update(t);
+      swimmers.forEach((w, i) => {
+        const span = 24, u = (((t + w.t0) * w.speed) % span) - span / 2, x = u * w.dir;
+        const z = w.z + Math.sin(u * 0.2) * 0.9;
+        w.o.position.set(x, Math.max(groundY(x, z) + 0.4, w.y + Math.sin(t * 0.3 + i) * 0.12), z);
+        w.o.lookAt(x + w.dir, w.o.position.y, z + Math.cos(u * 0.2) * 0.18 * w.dir);
+        w.o.rotateY(Math.sin(t * 3 + i) * 0.06);
+        w.o.rotateZ(Math.sin(t * 1.3 + i) * 0.05);
+      });
       snowMat.uniforms.uTime.value = t;
       snowMat.uniforms.uCam.value.copy(camera.position);
       post.material.uniforms.uTime.value = t;

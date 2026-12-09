@@ -1,4 +1,4 @@
-Modelos 3D usados en el fondo (todos de dominio público, CC0):
-- coral-madrepora, coral-pocillopora, coral-turbinaria, coral-madracis: Smithsonian Institution, Open Access (3d.si.edu)
-- shell-lambis, compass, rock-reef: Poly Haven (polyhaven.com)
+Modelos 3D y texturas del fondo (todos de dominio público, CC0):
+- Smithsonian Institution, Open Access (3d.si.edu): corales coral-madrepora, coral-pocillopora, coral-turbinaria, coral-madracis; peces fish-trunkfish (Lactophrys bicaudalis), fish-porcupine (Diodon hystrix)
+- Poly Haven (polyhaven.com): shell-lambis, compass, rock-reef (coast_rocks_05), wreck (casco de dutch_ship_large_02), texturas coast_sand_01 y dark_rock
 Optimizados con tools/optimize-models.mjs (originales en 3d-src/, fuera del repo).

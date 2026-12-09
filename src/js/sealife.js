@@ -481,7 +481,8 @@ function makeFishMesh(sp, count, uniforms, amp) {
 }
 
 /** Cardúmenes que dan vueltas a lo largo del recorrido + meros grandes que cruzan lento. */
-export function fishSchools({ lowPower, r, groundY }) {
+export function fishSchools({ lowPower, r, groundY, noBig = false }) {
+  // con modelos reales, los peces medianos y grandes son escaneos: acá quedan solo los cardúmenes de sardinas
   const group = new THREE.Group();
   const schools = [];
   const defs = [
@@ -491,6 +492,7 @@ export function fishSchools({ lowPower, r, groundY }) {
     { sp: SPECIES.porgy, count: lowPower ? 6 : 10, size: 0.32, cz: -27, rx: 4.5, rz: 3.2, y: 1.0, speed: 0.07, dir: 1, tight: 1.6 },
   ];
   for (const d of defs) {
+    if (noBig && d.sp !== SPECIES.sardine) continue;
     const uniforms = { uTime: { value: 0 }, uSpeed: { value: d.sp === SPECIES.sardine ? 14 : 8 } };
     const mesh = makeFishMesh(d.sp, d.count, uniforms, d.sp === SPECIES.sardine ? 0.08 : 0.06);
     const off = [];
@@ -503,7 +505,7 @@ export function fishSchools({ lowPower, r, groundY }) {
   const bigU = { uTime: { value: 0 }, uSpeed: { value: 4 } };
   const bigMesh = makeFishMesh(SPECIES.grouper, 2, bigU, 0.05);
   const big = [{ z: -8, y: 0.75, speed: 0.22, dir: 1, t0: 0 }, { z: -22, y: 0.85, speed: 0.18, dir: -1, t0: 40 }];
-  group.add(bigMesh);
+  if (!noBig) group.add(bigMesh);
 
   const m = new THREE.Matrix4(), pos = new THREE.Vector3(), look = new THREE.Vector3(), sc = new THREE.Vector3();
   const tmp = new THREE.Object3D();
@@ -554,10 +556,11 @@ export function seaweedField(spots, r, lowPower = false) {
     p.setX(i, p.getX(i) * (1 - y * 0.75) * (1 + Math.sin(y * 9) * 0.08));
   }
   blade.computeVertexNormals();
+  const tex = kelpTexture();
   const perTuft = lowPower ? 7 : 11;
   const count = spots.length * perTuft;
   const uniforms = { uTime: { value: 0 } };
-  const mat = new THREE.MeshStandardMaterial({ color: '#ffffff', roughness: 0.75, side: THREE.DoubleSide });
+  const mat = new THREE.MeshStandardMaterial({ map: tex, alphaTest: 0.45, roughness: 0.6, side: THREE.DoubleSide, emissive: '#1c2410', emissiveIntensity: 0.35 });
   mat.onBeforeCompile = (sh) => {
     Object.assign(sh.uniforms, uniforms);
     sh.vertexShader = sh.vertexShader
@@ -572,7 +575,7 @@ export function seaweedField(spots, r, lowPower = false) {
   };
   mat.customProgramCacheKey = () => 'seaweed';
   const mesh = new THREE.InstancedMesh(blade, mat, count);
-  const colors = ['#4e5c34', '#5f6a3c', '#6b5a32', '#3f5236', '#78703f'].map((c) => new THREE.Color(c));
+  const colors = ['#c8c0a0', '#d8cfa6', '#b8b090', '#e0d2a8', '#bfc7a0'].map((c) => new THREE.Color(c));
   const m = new THREE.Matrix4(), q = new THREE.Quaternion(), e = new THREE.Euler();
   let k = 0;
   for (const { x, y, z } of spots) {
@@ -581,7 +584,7 @@ export function seaweedField(spots, r, lowPower = false) {
       const a = r() * 6.28, d = r() * 0.18;
       q.setFromEuler(e.set((r() - 0.5) * 0.35, r() * 6.28, (r() - 0.5) * 0.35));
       const h = tall * (0.5 + r() * 0.6);
-      m.compose(new THREE.Vector3(x + Math.cos(a) * d, y - 0.03, z + Math.sin(a) * d), q, new THREE.Vector3(0.05 + r() * 0.05, h, 1));
+      m.compose(new THREE.Vector3(x + Math.cos(a) * d, y - 0.03, z + Math.sin(a) * d), q, new THREE.Vector3(0.14 + r() * 0.12, h, 1));
       mesh.setMatrixAt(k, m);
       mesh.setColorAt(k, colors[Math.floor(r() * colors.length)]);
       k++;
@@ -589,4 +592,46 @@ export function seaweedField(spots, r, lowPower = false) {
   }
   mesh.frustumCulled = false;
   return { mesh, update(t) { uniforms.uTime.value = t; } };
+}
+
+/** Textura de alga (tipo kelp): lámina translúcida con nervadura central, bordes ondulados y manchas. */
+function kelpTexture() {
+  const W = 128, H = 512;
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  const grad = g.createLinearGradient(0, H, 0, 0);
+  grad.addColorStop(0, '#2f2a14'); grad.addColorStop(0.25, '#5a5222'); grad.addColorStop(0.7, '#7d6f2c'); grad.addColorStop(1, '#8f7f3a');
+  // silueta con borde ondulado
+  g.beginPath();
+  for (let y = H; y >= 0; y -= 4) {
+    const t = 1 - y / H;
+    const w = (0.5 - t * 0.12) * W * (0.82 + Math.sin(y * 0.09) * 0.07 + Math.sin(y * 0.31) * 0.05);
+    g.lineTo(W / 2 - w, y);
+  }
+  for (let y = 0; y <= H; y += 4) {
+    const t = 1 - y / H;
+    const w = (0.5 - t * 0.12) * W * (0.82 + Math.sin(y * 0.11 + 1) * 0.07 + Math.sin(y * 0.27) * 0.05);
+    g.lineTo(W / 2 + w, y);
+  }
+  g.closePath(); g.fillStyle = grad; g.fill();
+  g.globalCompositeOperation = 'source-atop';
+  // arrugas transversales y manchas (epífitos)
+  for (let i = 0; i < 140; i++) {
+    const y = Math.random() * H;
+    g.strokeStyle = `rgba(${Math.random() > 0.5 ? '20,18,6' : '170,150,80'},${0.05 + Math.random() * 0.1})`;
+    g.lineWidth = 1 + Math.random() * 2;
+    g.beginPath(); g.moveTo(0, y); g.quadraticCurveTo(W / 2, y + (Math.random() - 0.5) * 18, W, y + (Math.random() - 0.5) * 10); g.stroke();
+  }
+  for (let i = 0; i < 90; i++) {
+    g.fillStyle = `rgba(${Math.random() > 0.6 ? '210,205,180' : '30,26,10'},${0.08 + Math.random() * 0.18})`;
+    g.beginPath(); g.arc(Math.random() * W, Math.random() * H, 1 + Math.random() * 4, 0, 6.28); g.fill();
+  }
+  // nervadura central
+  const mid = g.createLinearGradient(W / 2 - 6, 0, W / 2 + 6, 0);
+  mid.addColorStop(0, 'rgba(40,34,10,0)'); mid.addColorStop(0.5, 'rgba(40,34,10,0.55)'); mid.addColorStop(1, 'rgba(40,34,10,0)');
+  g.fillStyle = mid; g.fillRect(W / 2 - 6, 0, 12, H);
+  const t = new THREE.CanvasTexture(c);
+  t.colorSpace = THREE.SRGBColorSpace;
+  t.anisotropy = 4;
+  return t;
 }
