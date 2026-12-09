@@ -76,13 +76,14 @@ h1, h2, h3 { margin: 0; font-weight: 400; }
   padding: 0 var(--gutter);
   transition: background 0.5s, backdrop-filter 0.5s;
 }
-.scrolled .site-header { background: rgba(3, 16, 25, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); }
+.site-header { background: rgba(3, 16, 25, 0.55); backdrop-filter: blur(14px); -webkit-backdrop-filter: blur(14px); border-bottom: 1px solid rgba(239, 232, 224, 0.1); }
+.site-nav a, .site-header nav a { color: var(--ink); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6); }
 .site-header__logo { display: block; width: 104px; color: var(--ink); transition: color 0.3s; }
 .site-header__logo:hover { color: var(--red); }
 .logo-svg { display: block; width: 100%; height: auto; }
 @media (min-width: 768px) { .site-header__logo { width: 124px; } }
 .site-header__nav { display: flex; align-items: center; gap: 28px; font-size: 13px; letter-spacing: 0.16em; text-transform: uppercase; }
-.site-header__nav > a { display: none; opacity: 0.85; transition: opacity 0.3s; }
+.site-header__nav > a { display: none; opacity: 1; transition: opacity 0.3s; }
 .site-header__nav > a:hover { opacity: 0.5; }
 .site-header__menu {
   width: 44px; height: 44px; border-radius: 50%; border: 1px solid var(--line);
@@ -137,11 +138,29 @@ main { position: relative; z-index: 2; }
 .hero__title { width: min(760px, 84vw); color: var(--ink); filter: drop-shadow(0 10px 40px rgba(0, 0, 0, 0.5)); }
 .hero__fish { width: min(300px, 56vw); height: auto; margin: 22px 0 36px; filter: drop-shadow(0 6px 24px rgba(0, 0, 0, 0.45)); }
 .hero__actions { display: flex; flex-wrap: wrap; gap: 12px; justify-content: center; }
-.hero__scroll {
-  position: absolute; bottom: calc(28px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
-  display: grid; justify-items: center; gap: 10px; font-size: 11px; letter-spacing: 0.3em; text-transform: uppercase; color: var(--ink-soft);
+.hero__foot {
+  position: absolute; bottom: calc(26px + env(safe-area-inset-bottom)); left: 50%; transform: translateX(-50%);
+  display: flex; align-items: center; gap: 10px;
 }
-.hero__scroll i { width: 1px; height: 48px; background: linear-gradient(var(--ink), transparent); animation: drip 2.4s ease-in-out infinite; transform-origin: top; }
+.hero__insta {
+  display: grid; place-items: center; width: 50px; height: 50px; border-radius: 50%; color: var(--ink);
+  background: rgba(3, 16, 25, 0.62); border: 1px solid rgba(239, 232, 224, 0.45);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px); box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45);
+  transition: background 0.3s, border-color 0.3s;
+}
+.hero__insta:hover { background: var(--red); border-color: var(--red); }
+.hero__insta svg { width: 20px; height: 20px; }
+.hero__scroll {
+  display: inline-flex; white-space: nowrap; align-items: center; gap: 12px; padding: 12px 18px 12px 24px; border-radius: 999px;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.24em; text-transform: uppercase; color: var(--ink);
+  background: rgba(3, 16, 25, 0.62); border: 1px solid rgba(239, 232, 224, 0.45);
+  backdrop-filter: blur(6px); -webkit-backdrop-filter: blur(6px);
+  box-shadow: 0 6px 24px rgba(0, 0, 0, 0.45); text-shadow: 0 1px 6px rgba(0, 0, 0, 0.6);
+  transition: background 0.3s, border-color 0.3s;
+}
+.hero__scroll:hover { background: var(--red); border-color: var(--red); }
+.hero__scroll i { display: grid; place-items: center; width: 30px; height: 30px; border-radius: 50%; background: var(--red); color: var(--ink); animation: nudge 1.8s ease-in-out infinite; }
+@keyframes nudge { 0%, 100% { transform: translateY(-2px); } 50% { transform: translateY(4px); } }
 @keyframes drip { 0% { transform: scaleY(0); } 50% { transform: scaleY(1); } 100% { transform: scaleY(1); opacity: 0; } }
 
 /* ---------- paneles ---------- */
@@ -233,3 +252,10 @@ main { position: relative; z-index: 2; }
 
 /* legibilidad sobre el fondo más transparente */
 .panel { text-shadow: 0 1px 10px rgba(2, 10, 16, 0.75); }
+
+/* logo como el SVG original: letras rojas con contorno blanco */
+.logo-svg { overflow: visible; }
+.logo-svg path { fill: var(--red); stroke: var(--ink); stroke-width: var(--logo-stroke, 12); stroke-linejoin: round; paint-order: stroke; }
+.site-header__logo { --logo-stroke: 26; }
+.site-header__logo:hover { color: inherit; }
+.site-header__logo:hover .logo-svg path { fill: var(--ink); stroke: var(--red); }
