@@ -18,7 +18,6 @@ const MODELS = [
   ['3d-src/polyhaven/lambis_shell/lambis_shell.gltf', 'shell-lambis', 6000],
   ['3d-src/polyhaven/seadogs_compass/seadogs_compass.gltf', 'compass', 8000],
   ['3d-src/polyhaven/coast_rocks_05/coast_rocks_05.gltf', 'rock-reef', 16000],
-  ['3d-src/smithsonian/Balanus_amphitrite_niveus.glb', 'barnacle', 700],
   ['3d-src/smithsonian/Lactophrys_bicaudalis.glb', 'fish-trunkfish', 5000],
   ['3d-src/smithsonian/Diodon_hystrix.glb', 'fish-porcupine', 5000],
   // naufragio: solo el casco (sin velas ni jarcias)

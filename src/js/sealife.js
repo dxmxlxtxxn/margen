@@ -115,76 +115,18 @@ function grimeTexture() {
     gr.addColorStop(0, `rgba(${col},${0.25 + Math.random() * 0.35})`); gr.addColorStop(1, `rgba(${col},0)`);
     g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
   }
+  // costras minerales y manchas de óxido (pintadas en la textura, sin geometría extra)
+  for (let i = 0; i < 140; i++) {
+    const x = Math.random() * W, y = Math.random() * H, r = 1.5 + Math.random() * 7;
+    const gr = g.createRadialGradient(x, y, 0, x, y, r);
+    const col = Math.random() > 0.5 ? '150,96,52' : '196,188,166';
+    gr.addColorStop(0, `rgba(${col},${0.45 + Math.random() * 0.4})`); gr.addColorStop(0.7, `rgba(${col},0.25)`); gr.addColorStop(1, `rgba(${col},0)`);
+    g.fillStyle = gr; g.beginPath(); g.arc(x, y, r, 0, 6.28); g.fill();
+  }
   const t = new THREE.CanvasTexture(c);
   t.colorSpace = THREE.SRGBColorSpace;
   t.wrapS = t.wrapT = THREE.RepeatWrapping;
   return t;
-}
-
-const BARNACLE_MESHES = [];
-/** Reemplaza los conitos provisorios por el percebe escaneado (Smithsonian), con su textura real. */
-export function useBarnacleModel(model) {
-  let src = null;
-  model.traverse((o) => { if (o.isMesh && !src) src = o; });
-  if (!src) return;
-  // a Float32 (el escaneo viene cuantizado en Int16)
-  const geo = src.geometry.clone();
-  for (const k of Object.keys(geo.attributes)) {
-    const a = geo.attributes[k];
-    const f = new Float32Array(a.count * a.itemSize);
-    for (let i = 0; i < a.count; i++) for (let c = 0; c < a.itemSize; c++) f[i * a.itemSize + c] = a.getComponent(i, c);
-    geo.setAttribute(k, new THREE.BufferAttribute(f, a.itemSize));
-  }
-  src.updateWorldMatrix(true, false);
-  geo.applyMatrix4(src.matrixWorld);
-  // apoyado por la base y con el lado mayor = 1 (el escaneo ya viene normalizado)
-  geo.computeBoundingBox();
-  geo.translate(0, -geo.boundingBox.min.y, 0);
-  const mat = silted(src.material.clone(), 0.25, 0.6);
-  mat.color.set('#cfc6b4');
-  for (const mesh of BARNACLE_MESHES) {
-    mesh.geometry.dispose();
-    mesh.geometry = geo;
-    mesh.material = mat;
-    // el escaneo es más bajo que el cono: un poco más grande para que se lea
-    const m = new THREE.Matrix4(), s = new THREE.Vector3(), p = new THREE.Vector3(), q = new THREE.Quaternion();
-    for (let i = 0; i < mesh.count; i++) {
-      mesh.getMatrixAt(i, m); m.decompose(p, q, s);
-      const k = Math.max(s.x, s.z) * 3.6;
-      mesh.setMatrixAt(i, m.compose(p, q, s.set(k, k, k)));
-    }
-    mesh.instanceMatrix.needsUpdate = true;
-  }
-}
-
-/** Percebes / costras: conitos instanciados sobre una superficie. */
-function barnacles(points, size = 0.02, color = '#bdb7a6') {
-  const geo = new THREE.ConeGeometry(1, 1.1, 9, 1, true);
-  geo.translate(0, 0.45, 0);
-  const mat = silted(new THREE.MeshStandardMaterial({ color, roughness: 0.95, side: THREE.DoubleSide }), 0.3, 0.6);
-  const mesh = new THREE.InstancedMesh(geo, mat, points.length);
-  BARNACLE_MESHES.push(mesh);
-  const m = new THREE.Matrix4(), q = new THREE.Quaternion();
-  points.forEach(({ p, n }, i) => {
-    q.setFromUnitVectors(UP, n);
-    const k = size * (0.4 + Math.random() * 0.9);
-    m.compose(p, q, V(k, k * (0.5 + Math.random() * 0.6), k));
-    mesh.setMatrixAt(i, m);
-  });
-  return mesh;
-}
-
-/** Puntos al azar sobre una geometría (con su normal), del lado que mira a `side`. */
-function surfacePoints(geo, count, side = null) {
-  const pos = geo.attributes.position, nor = geo.attributes.normal, out = [];
-  let guard = 0;
-  while (out.length < count && guard++ < count * 40) {
-    const i = Math.floor(Math.random() * pos.count);
-    const n = V(nor.getX(i), nor.getY(i), nor.getZ(i)).normalize();
-    if (side && n.dot(side) < 0.1) continue;
-    out.push({ p: V(pos.getX(i), pos.getY(i), pos.getZ(i)), n });
-  }
-  return out;
 }
 
 export function messageBottle() {
@@ -214,9 +156,7 @@ export function messageBottle() {
   string.rotation.x = Math.PI / 2;
   const cork = new THREE.Mesh(new THREE.CylinderGeometry(0.029, 0.025, 0.05, 24), new THREE.MeshStandardMaterial({ color: '#5f4a36', roughness: 1 }));
   cork.position.y = 0.395;
-  // percebes del lado de arriba (la botella está acostada: arriba = +x local)
-  const crust = barnacles(surfacePoints(glassGeo, 26, V(1, 0, 0)).filter(({ p }) => p.y < 0.28), 0.011);
-  g.add(sand, paper, edge, string, cork, crust, glass);
+  g.add(sand, paper, edge, string, cork, glass);
   const holder = new THREE.Group();
   g.rotation.z = Math.PI / 2;
   g.position.set(0.2, 0.06, 0);
@@ -226,6 +166,20 @@ export function messageBottle() {
 }
 
 /* ---------- ancla con cadena ---------- */
+
+/** UVs por proyección de caja (según la normal): la textura de óxido no se estira a lo largo de la pieza. */
+function boxUV(geo, scale = 1) {
+  const p = geo.attributes.position, n = geo.attributes.normal;
+  const uv = new Float32Array(p.count * 2);
+  for (let i = 0; i < p.count; i++) {
+    const ax = Math.abs(n.getX(i)), ay = Math.abs(n.getY(i)), az = Math.abs(n.getZ(i));
+    const x = p.getX(i) * scale, y = p.getY(i) * scale, z = p.getZ(i) * scale;
+    if (ax >= ay && ax >= az) { uv[i * 2] = z; uv[i * 2 + 1] = y; }
+    else if (ay >= az) { uv[i * 2] = x; uv[i * 2 + 1] = z; }
+    else { uv[i * 2] = x; uv[i * 2 + 1] = y; }
+  }
+  geo.setAttribute('uv', new THREE.BufferAttribute(uv, 2));
+}
 
 /** Tubo con radio que se afina a lo largo de la curva. */
 function taperTube(curve, r0, r1, tubular = 40, radial = 14) {
@@ -298,16 +252,14 @@ export function anchorWithChain(iron) {
   parts.push(ring);
 
   const geo = merge(parts);
+  boxUV(geo, 1.6);
   const anchor = new THREE.Mesh(geo, iron);
   // acostada: un brazo clavado en la arena, el otro apuntando arriba, cepo apoyado
   anchor.rotation.set(-Math.PI / 2 + 0.1, 0, 0.95);
   anchor.position.y = 0.18;
-  const crust = barnacles(surfacePoints(geo, 110), 0.05, '#7f7b6e');
-  crust.rotation.copy(anchor.rotation);
-  crust.position.copy(anchor.position);
 
   const g = new THREE.Group();
-  g.add(anchor, crust);
+  g.add(anchor);
   const linkGeo = new THREE.TorusGeometry(0.13, 0.032, 10, 24);
   linkGeo.scale(1.5, 1, 1);
   const links = 30;
