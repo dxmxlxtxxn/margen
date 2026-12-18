@@ -5,6 +5,7 @@ import Lenis from 'lenis';
 import { tilt, initTilt } from './js/tilt.js';
 
 const html = document.documentElement;
+html.classList.add('ready'); // apaga el seguro de CSS para conexiones lentas
 const reducedMotion = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const isTouch = matchMedia('(hover: none) and (pointer: coarse)').matches;
 
@@ -20,6 +21,7 @@ const lenis = reducedMotion ? null : new Lenis({ lerp: 0.08, wheelMultiplier: 0.
 const goTo = (target) => {
   const el = typeof target === 'string' ? document.querySelector(target) : target;
   if (!el) return;
+  if (el.tagName === 'DETAILS') el.open = true; // un tipo de vino plegado se abre al ir a él
   // el espacio para la barra fija lo da scroll-margin-top en el CSS (Lenis lo respeta)
   if (lenis) lenis.scrollTo(el, { duration: 1.4 });
   else el.scrollIntoView({ behavior: reducedMotion ? 'auto' : 'smooth' });
@@ -30,6 +32,15 @@ document.addEventListener('click', (e) => {
   e.preventDefault();
   goTo(a.getAttribute('href'));
   history.replaceState(null, '', a.getAttribute('href'));
+});
+
+// vinos: en la compu se ven abiertos; en el celular quedan plegados por tipo
+if (matchMedia('(min-width: 860px)').matches) document.querySelectorAll('.carta__fold').forEach((f) => { f.open = true; });
+
+// medición de toques en Reservar, teléfono e Instagram (se activa cuando se instale Google Analytics)
+document.addEventListener('click', (e) => {
+  const t = e.target.closest('[data-track]');
+  if (t && typeof window.gtag === 'function') window.gtag('event', `click_${t.dataset.track}`, { link_url: t.href });
 });
 
 /* ---------- telón de entrada ---------- */
@@ -64,7 +75,7 @@ if (html.classList.contains('curtain-intro')) {
       removeEventListener('resize', place);
     }, 1150);
   };
-  const timer = setTimeout(hide, 2700);
+  const timer = setTimeout(hide, isTouch ? 1400 : 2200); // el texto ya está en la página; el telón es corto
   curtain.addEventListener('click', () => { clearTimeout(timer); hide(); }, { once: true });
 }
 

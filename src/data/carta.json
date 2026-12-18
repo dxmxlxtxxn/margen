@@ -3,17 +3,29 @@
   "local": {
     "nombre": "Margen",
     "bajada": "Cocina de mar",
-    "direccion": "Av. Raúl Scalabrini Ortiz, Palermo Soho — CABA",
+    "direccion": "Av. Raúl Scalabrini Ortiz 1584, Palermo, CABA",
     "mapa": "https://maps.app.goo.gl/yy5HobGSgXiZ33qEA",
     "lat": -34.5909102,
     "lng": -58.42536,
     "instagram": "https://www.instagram.com/margen_ba/",
     "instagram_usuario": "@margen_ba",
-    "reservas": "",
-    "horarios": [],
-    "telefono": "",
+    "reservas": "https://www.wokiapp.com/restaurante/margen?enterByLink=true",
+    "horarios": [
+      [
+        "Martes a sábado",
+        "19:15 a 24 · solo cena"
+      ],
+      [
+        "Domingo y lunes",
+        "Cerrado"
+      ]
+    ],
+    "telefono": "011 2467-7622",
     "whatsapp": "",
-    "email": ""
+    "email": "",
+    "direccion_corta": "Scalabrini Ortiz 1584, Palermo",
+    "horario_corto": "Martes a sábado, 19:15 a 24",
+    "telefono_intl": "+541124677622"
   },
   "menu": [
     {
@@ -377,7 +389,7 @@
       "seccion": "Espumantes",
       "platos": [
         {
-          "nombre": "Phillippe Caraguel, Extra Brut Blanco, NV",
+          "nombre": "Philippe Caraguel, Extra Brut Blanco, NV",
           "detalle": "",
           "precio": "$30.000"
         },
@@ -387,7 +399,7 @@
           "precio": "$41.000"
         },
         {
-          "nombre": "Phillippe Caraguel, Extra Brut Rosado, NV",
+          "nombre": "Philippe Caraguel, Extra Brut Rosado, NV",
           "detalle": "",
           "precio": "$30.000"
         }
@@ -500,49 +512,93 @@
     }
   ],
   "sitio": {
-    "_nota": "Textos de Nosotros, FAQ y Galería. BORRADOR: revisar con los dueños. Las fotos de la galería van en public/galeria/ (jpg/webp) y aparecen solas.",
+    "_nota": "Textos de Nosotros y FAQ (enviados por Margen). En las respuestas se puede poner un link así: [texto](https://...). Las fotos de la galería van en public/galeria/ y la sección aparece sola cuando hay fotos.",
     "nosotros": [
-      "Margen es cocina de mar en Palermo Soho. Pescados y mariscos tratados con respeto y sin vueltas, en una carta corta pensada para compartir: tiraditos, ceviche, croquetas de gambas, mejillones, trucha patagónica y la pesca del día.",
-      "La carta de vinos acompaña con medio centenar de etiquetas, casi todas argentinas: blancos, naranjos, rosados, espumantes y tintos, con algunas copas para ir probando."
-    ],
-    "valores": [
-      [
-        "Pesca del día",
-        "Trabajamos con lo que llega fresco y la carta se mueve con eso."
-      ],
-      [
-        "Para compartir",
-        "Platos chicos y medianos para pedir varios y probar de todo."
-      ],
-      [
-        "Vinos con identidad",
-        "Más de 50 etiquetas, con foco en blancos, naranjos y espumantes que van con el mar."
-      ]
+      "Margen es un restaurante de cocina de mar argentino en Palermo. El nombre viene de ahí: el mar y el margen, la costa. Abrimos para que comer pescado en Buenos Aires sea un plan de cualquier jueves, sin mantel blanco ni decoración de puerto.",
+      "Trabajamos directo con pescadores y proveedores, y la carta cambia según la temporada y lo que llega. En la cocina, a la vista, usamos producto argentino con técnicas de otros lados, sobre todo asiáticas, españolas y nórdicas.",
+      "Los platos se pueden pedir para compartir o para uno solo. Hay ceviche, mejillones a la marinera, pesca del día y cornalipapas: cornalitos crocantes con papas rejilla y mayo de algas. En vinos tenemos sobre todo blancos y espumantes, muchos de productores chicos, y también hay vermut: 50 de nuestras etiquetas favoritas de Argentina y el mundo.",
+      "El salón es íntimo, con luz tenue y obras de artistas emergentes. Aparte hay un espacio privado para 12 personas, con barra propia."
     ],
     "faq": [
       [
         "¿Dónde están?",
-        "En Av. Raúl Scalabrini Ortiz, Palermo Soho, CABA."
+        "En Av. Raúl Scalabrini Ortiz 1584, Palermo, CABA."
+      ],
+      [
+        "¿Qué días y horarios abren?",
+        "De martes a sábado, de 19:15 a 24. Solo cena."
       ],
       [
         "¿Cómo reservo?",
-        "Escribinos por Instagram a @margen_ba y te confirmamos la mesa."
+        "[Reservá online en Woki](https://www.wokiapp.com/restaurante/margen?enterByLink=true). Para mesas grandes o requerimientos especiales, escribinos por [Instagram](https://www.instagram.com/margen_ba/) o al [011 2467-7622](tel:+541124677622)."
       ],
       [
         "¿Tienen vino por copa?",
-        "Sí: Nido del Tigre Torrontés, Costa & Pampa Pinot Noir y La Mascota Rosé, además de vermú, gin tonic y Aperol Spritz."
+        "Sí. Vamos rotando etiquetas frescas que van bien con pescados y mariscos. Preguntanos qué hay abierto esa noche."
       ],
       [
-        "¿Hay opciones sin pescado?",
-        "Algunas, como el croquetón de vegetales o los ñoquis coreanos. Preguntá en el salón y te orientamos."
+        "¿Puedo ir sin reserva?",
+        "Sí, según el lugar que haya. Jueves, viernes y sábados conviene reservar."
       ],
       [
-        "¿Qué pido la primera vez?",
-        "Para arrancar: croquetas de gambas y tiradito de trucha para compartir, y después la pesca del día."
+        "¿Tienen un espacio para grupos o eventos?",
+        "Sí, un espacio privado para 12 personas, con barra propia. Se usa para cumpleaños, reuniones de trabajo y catas. Escribinos por [Instagram](https://www.instagram.com/margen_ba/) o al [011 2467-7622](tel:+541124677622)."
       ],
       [
-        "¿Aceptan sin reserva?",
-        "Sí, siempre que haya lugar. Los fines de semana conviene reservar."
+        "¿La carta es siempre la misma?",
+        "No, cambia con la temporada y la pesca. Puede que un plato que viste en Instagram ya no esté."
+      ],
+      [
+        "¿Tienen opciones sin TACC?",
+        "Sí, hay platos sin gluten. Avisanos al reservar y te contamos cuáles hay esa noche. Si sos celíaco, tené en cuenta que en nuestra cocina también usamos harinas con gluten."
+      ],
+      [
+        "¿Qué pasa si tengo una alergia?",
+        "Contanos al reservar y te ayudamos a elegir. En nuestra cocina hay pescados, mariscos y otros alérgenos, así que recordáselo también a quien te atienda."
+      ],
+      [
+        "¿Hay opciones para quien no come pescado?",
+        "Sí, tenemos platos vegetarianos. Van cambiando con la temporada, igual que el resto de la carta."
+      ],
+      [
+        "¿Qué pescados sirven?",
+        "Pescados y mariscos argentinos, según la temporada y lo que llega. La pesca del día cambia, así que preguntanos qué hay esa noche."
+      ],
+      [
+        "¿Tienen ceviche?",
+        "Sí, un ceviche clásico con leche de tigre, boniato y palta."
+      ],
+      [
+        "¿Qué son las cornalipapas?",
+        "Nuestra versión del fish and chips: cornalitos crocantes con papas rejilla y mayo de algas."
+      ],
+      [
+        "¿Es un buen lugar para una cita?",
+        "Sí. El salón es íntimo, con luz tenue, cocina a la vista y platos para compartir."
+      ],
+      [
+        "¿Dónde puedo estacionar?",
+        "En la misma cuadra hay una cochera abierta las 24 horas, en Scalabrini Ortiz 1512."
+      ],
+      [
+        "¿Puedo ir a tomar algo sin cenar?",
+        "Sí, pueden venir por un vermut o una copa y algo para picar."
+      ],
+      [
+        "¿Cuánto tiempo me guardan la mesa?",
+        "15 minutos. Si vienen demorados, avisen y lo vemos."
+      ],
+      [
+        "¿Cobran cubierto?",
+        "No, no cobramos cubierto."
+      ],
+      [
+        "¿Es accesible para sillas de ruedas?",
+        "Sí, el restaurante es accesible para sillas de ruedas."
+      ],
+      [
+        "¿Qué medios de pago aceptan?",
+        "Efectivo, QR y todas las tarjetas. Pagando en efectivo hay un 10% de descuento."
       ]
     ]
   }

@@ -8,7 +8,7 @@
   --line: rgba(239, 232, 224, 0.2);
   --red: #d32126;             /* rojo Margen (logo) */
   --rust: var(--red);
-  --panel: rgba(3, 16, 25, 0.5);
+  --panel: rgba(3, 16, 25, 0.76);
 
   --font-display: 'Anton', 'Impact', 'Arial Narrow', sans-serif;
   --font-text: 'Century Gothic', 'CenturyGothic', 'Questrial', 'Avenir Next', system-ui, sans-serif;
@@ -200,7 +200,7 @@ main { position: relative; z-index: 2; }
 .dish__name { font-size: 16px; }
 .dish__dots { flex: 1; border-bottom: 1px dotted var(--line); transform: translateY(-4px); }
 .dish__price { font-variant-numeric: tabular-nums; white-space: nowrap; color: var(--ink); }
-.dish__detail { margin: 4px 0 0; color: var(--ink-soft); font-size: 14px; }
+.dish__detail { margin: 4px 0 0; color: rgba(239, 232, 224, 0.84); font-size: 14px; }
 
 /* visitanos */
 .visit__grid { display: grid; gap: 32px; }
@@ -272,7 +272,6 @@ main { position: relative; z-index: 2; }
 .hero__index { display: grid; gap: 14px; justify-items: center; width: min(640px, 100%); }
 .hero__row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
 .hero__index .chip { backdrop-filter: blur(4px); -webkit-backdrop-filter: blur(4px); box-shadow: 0 4px 18px rgba(0, 0, 0, 0.3); }
-.hero__index .chip:first-child { background: var(--red); border-color: var(--red); }
 .hero__index .hero__insta { width: 42px; height: 42px; }
 
 .sitebar {
@@ -328,3 +327,39 @@ main { position: relative; z-index: 2; }
 /* reservas */
 .reserve__actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 26px 0 32px; }
 .reserve__actions .chip { padding: 13px 22px; font-size: 12px; }
+
+/* ---------- comentarios de Margen (dic 2026) ---------- */
+.sr-only { position: absolute; width: 1px; height: 1px; margin: -1px; padding: 0; overflow: hidden; clip: rect(0 0 0 0); white-space: nowrap; border: 0; }
+.hero__info { margin: -14px 0 22px; font-size: 13px; letter-spacing: 0.08em; color: var(--ink); text-shadow: 0 1px 8px rgba(0, 0, 0, 0.85); }
+.hero__info a { border-bottom: 1px solid rgba(239, 232, 224, 0.4); }
+.hero__info a:hover { color: var(--red); border-color: var(--red); }
+.chip--big { padding: 14px 34px; font-size: 13px; letter-spacing: 0.22em; box-shadow: 0 8px 28px rgba(211, 33, 38, 0.35); }
+.chip--solid:hover { background: #e4383c; border-color: #e4383c; }
+
+/* botón Reservar fijo, siempre a mano */
+.fab-reservar {
+  position: fixed; left: 18px; bottom: calc(18px + env(safe-area-inset-bottom)); z-index: 30;
+  padding: 13px 24px; border-radius: 999px; background: var(--red); color: #fff;
+  font-size: 12px; font-weight: 600; letter-spacing: 0.2em; text-transform: uppercase;
+  box-shadow: 0 8px 28px rgba(0, 0, 0, 0.45); transition: background 0.25s, transform 0.25s;
+}
+.fab-reservar:hover { background: #e4383c; transform: translateY(-1px); }
+.curtain-intro .fab-reservar { opacity: 0; }
+
+/* vinos plegados por tipo */
+.carta__fold > summary { list-style: none; cursor: pointer; display: flex; align-items: baseline; gap: 12px; }
+.carta__fold > summary::-webkit-details-marker { display: none; }
+.carta__fold > summary small { font-family: var(--font-text); font-size: 12px; letter-spacing: 0.12em; color: var(--ink-soft); }
+.carta__fold > summary::after { content: '+'; margin-left: auto; color: var(--red); font-family: var(--font-text); font-size: 28px; line-height: 1; transition: transform 0.3s; }
+.carta__fold[open] > summary::after { transform: rotate(45deg); }
+
+.site-footer__info { font-style: normal; line-height: 1.7; text-align: center; flex: 1; }
+.site-footer__info a:hover { color: var(--red); }
+
+/* seguro para conexiones lentas: si el JS tarda, el telón se va y el texto se muestra igual */
+html.js:not(.ready) .reveal { animation: safety-show 0.6s 2.5s forwards; }
+html.curtain-intro:not(.ready) .curtain { animation: safety-hide 0.6s 3s forwards; }
+html.curtain-intro:not(.ready) .hero__title, html.curtain-intro:not(.ready) .hero__fish { animation: safety-vis 0s 3s forwards; }
+@keyframes safety-show { to { opacity: 1; transform: none; filter: none; } }
+@keyframes safety-hide { to { opacity: 0; visibility: hidden; } }
+@keyframes safety-vis { to { visibility: visible; } }

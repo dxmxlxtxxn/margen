@@ -3,11 +3,43 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-<title>Margen — Cocina de mar · Palermo Soho</title>
-<meta name="description" content="Margen, cocina de mar en Av. Scalabrini Ortiz, Palermo Soho. Menú, carta de vinos y cómo llegar.">
+<title>Margen | Pescados y mariscos en Palermo, Buenos Aires</title>
+<meta name="description" content="Restaurante de cocina de mar argentina en Scalabrini Ortiz 1584, Palermo. Pesca del día, ceviche y 50 vinos. Martes a sábado desde las 19:15. Reservá online.">
 <meta name="theme-color" content="#031019">
-<meta property="og:title" content="Margen — Cocina de mar">
-<meta property="og:description" content="Cocina de mar en Scalabrini Ortiz, Palermo Soho.">
+<link rel="canonical" href="https://mar-gen.com.ar/">
+<meta property="og:type" content="restaurant">
+<meta property="og:url" content="https://mar-gen.com.ar/">
+<meta property="og:title" content="Margen | Pescados y mariscos en Palermo, Buenos Aires">
+<meta property="og:description" content="Cocina de mar argentina en Scalabrini Ortiz 1584, Palermo. Pesca del día, ceviche y 50 vinos. Martes a sábado desde las 19:15.">
+<script type="application/ld+json">
+{
+  "@context": "https://schema.org",
+  "@type": "Restaurant",
+  "name": "Margen",
+  "url": "https://mar-gen.com.ar/",
+  "telephone": "+54 11 2467-7622",
+  "priceRange": "$40.000-$90.000",
+  "servesCuisine": "Pescados y mariscos",
+  "address": {
+    "@type": "PostalAddress",
+    "streetAddress": "Av. Raúl Scalabrini Ortiz 1584",
+    "addressLocality": "Buenos Aires",
+    "addressRegion": "CABA",
+    "postalCode": "C1414DOP",
+    "addressCountry": "AR"
+  },
+  "geo": { "@type": "GeoCoordinates", "latitude": -34.5909102, "longitude": -58.42536 },
+  "openingHoursSpecification": [{
+    "@type": "OpeningHoursSpecification",
+    "dayOfWeek": ["Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"],
+    "opens": "19:15",
+    "closes": "23:59"
+  }],
+  "menu": "https://mar-gen.com.ar/#menu",
+  "acceptsReservations": "https://www.wokiapp.com/restaurante/margen",
+  "sameAs": ["https://www.instagram.com/margen_ba/"]
+}
+</script>
 <link rel="icon" href="/favicon.svg" type="image/svg+xml">
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <script>
@@ -28,6 +60,8 @@
   <img class="curtain__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206">
 </div>
 
+<a class="fab-reservar" href="{{reservas_url}}" target="_blank" rel="noopener" data-track="reservar">Reservar</a>
+
 <a class="to-top" href="#inicio" aria-label="Volver arriba">
   <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M6 15l6-6 6 6"/></svg>
   <span>Volver arriba</span>
@@ -40,10 +74,12 @@
 
 <main>
   <section class="hero" id="inicio">
-    <p class="hero__kicker reveal">Cocina de mar — Palermo Soho</p>
-    <h1 class="hero__title reveal">{{logo}}</h1>
+    <p class="hero__kicker reveal">Cocina de mar — Palermo</p>
+    <h1 class="hero__title reveal">{{logo}}<span class="sr-only">Margen, restaurante de pescados y mariscos en Palermo</span></h1>
     <img class="hero__fish reveal" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206">
+    <p class="hero__info reveal"><a href="{{mapa}}" target="_blank" rel="noopener">{{direccion_corta}}</a> · {{horario_corto}}</p>
     <nav class="hero__index reveal" aria-label="Secciones">
+      <a class="chip chip--solid chip--big" href="{{reservas_url}}" target="_blank" rel="noopener" data-track="reservar">Reservar</a>
       <div class="hero__row">{{nav}}</div>
       <a class="hero__insta" href="{{instagram}}" target="_blank" rel="noopener" aria-label="Margen en Instagram ({{instagram_usuario}})">
         <svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4.2"/><circle cx="17.4" cy="6.6" r="0.9" fill="currentColor" stroke="none"/></svg>
@@ -53,7 +89,6 @@
 
   <section class="panel carta" id="menu" aria-labelledby="menu-title">
     <header class="panel__head reveal">
-      <p class="panel__num">01</p>
       <h2 class="panel__title" id="menu-title">Menú</h2>
     </header>
     <div class="carta__groups">{{menu}}</div>
@@ -62,7 +97,7 @@
 
   <section class="panel carta" id="vinos" aria-labelledby="vinos-title">
     <header class="panel__head reveal">
-      <p class="panel__num">01 · Carta de vinos</p>
+      <p class="panel__num">Carta de vinos</p>
       <h2 class="panel__title" id="vinos-title">Vinos</h2>
     </header>
     <div class="carta__groups">{{vinos}}</div>
@@ -71,23 +106,15 @@
 
   <section class="panel prose" id="nosotros" aria-labelledby="nosotros-title">
     <header class="panel__head reveal">
-      <p class="panel__num">02</p>
       <h2 class="panel__title" id="nosotros-title">Nosotros</h2>
     </header>
     <div class="reveal">{{nosotros}}</div>
   </section>
 
-  <section class="panel" id="galeria" aria-labelledby="galeria-title">
-    <header class="panel__head reveal">
-      <p class="panel__num">03</p>
-      <h2 class="panel__title" id="galeria-title">Galería</h2>
-    </header>
-    <div class="reveal">{{galeria}}</div>
-  </section>
+{{galeria}}
 
   <section class="panel visit" id="contacto" aria-labelledby="visit-title">
     <header class="panel__head reveal">
-      <p class="panel__num">04</p>
       <h2 class="panel__title" id="visit-title">Contacto</h2>
     </header>
     <div class="visit__grid reveal">
@@ -111,7 +138,6 @@
 
   <section class="panel" id="faq" aria-labelledby="faq-title">
     <header class="panel__head reveal">
-      <p class="panel__num">05</p>
       <h2 class="panel__title" id="faq-title">Preguntas frecuentes</h2>
     </header>
     <div class="faq reveal">{{faq}}</div>
@@ -119,11 +145,10 @@
 
   <section class="panel" id="reservas" aria-labelledby="reservas-title">
     <header class="panel__head reveal">
-      <p class="panel__num">06</p>
       <h2 class="panel__title" id="reservas-title">Reservas</h2>
     </header>
     <div class="reveal">
-      <p class="panel__intro">Reservá tu mesa en Margen: escribinos y te confirmamos el lugar.</p>
+      <p class="panel__intro">Reservá tu mesa online. Para mesas grandes, el espacio privado o requerimientos especiales, escribinos por Instagram o llamanos.</p>
       <div class="reserve__actions">{{reservar}}</div>
       {{horarios}}
     </div>
@@ -132,7 +157,10 @@
 
 <footer class="site-footer">
   <img class="site-footer__fish" src="/src/brand/margen-isologo.svg" alt="" width="851" height="206" loading="lazy">
-  <span>© Margen — Cocina de mar · <a href="{{instagram}}" target="_blank" rel="noopener">{{instagram_usuario}}</a></span>
+  <address class="site-footer__info">
+    <a href="{{mapa}}" target="_blank" rel="noopener">{{direccion}}</a><br>
+    {{horario_corto}} · <a href="{{tel}}" data-track="telefono">{{telefono}}</a> · <a href="{{instagram}}" target="_blank" rel="noopener" data-track="instagram">{{instagram_usuario}}</a>
+  </address>
   <a href="#inicio">Volver arriba ↑</a>
 </footer>
 
