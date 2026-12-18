@@ -26,11 +26,11 @@ function cartaPlugin() {
       // una lista de secciones con pestañas (sirve para el menú y para los vinos)
       // fold = true: cada tipo es un desplegable (los vinos, que si no ocupan varias pantallas en el celular)
       const block = (key, groups, fold = false) => {
-        const body = groups.map((s) => fold ? `
+        const body = groups.map((s) => (fold ? `
         <details class="carta__group carta__fold reveal" id="${key}-${slug(s.seccion)}">
           <summary class="carta__group-title">${esc(s.seccion)} <small>${s.platos.length}</small></summary>` : `
         <section class="carta__group reveal" id="${key}-${slug(s.seccion)}" aria-labelledby="h-${key}-${slug(s.seccion)}">
-          <h3 class="carta__group-title" id="h-${key}-${slug(s.seccion)}">${esc(s.seccion)}</h3>
+          <h3 class="carta__group-title" id="h-${key}-${slug(s.seccion)}">${esc(s.seccion)}</h3>`) + `
           <ul class="carta__list">
             ${s.platos.map((p) => `
             <li class="dish">
